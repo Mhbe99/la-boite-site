@@ -23,6 +23,9 @@ Visuels, par ordre de priorité :
 Sorties dans pipeline/public/ : voice.mp3, episode.json (props Remotion), images/
 """
 
+from __future__ import annotations
+
+
 import asyncio
 import json
 import os
