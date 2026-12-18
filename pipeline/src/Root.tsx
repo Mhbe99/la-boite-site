@@ -12,6 +12,7 @@ const defaultProps: EpisodeProps = {
   ],
   durationSec: 3,
   images: [],
+  scenes: [],
 };
 
 export const Root: React.FC = () => (

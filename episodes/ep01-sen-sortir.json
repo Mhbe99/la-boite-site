@@ -1,0 +1,49 @@
+{
+“titre”: “Eternel Incompris - S’en sortir”,
+“voix”: “narrateur_unique”,
+“segments”: [
+{
+“n”: 1,
+“texte”: “On voulait tous s’en sortir. Mais personne ne nous avait prévenus du prix à payer.”,
+“mots_cles_visuels”: [“young man silhouette”, “dark urban corridor”, “cinematic back view”]
+},
+{
+“n”: 2,
+“texte”: “Certains ont plongé dans le grand bassin, nagé avec les requins, pris de l’argent sale en espérant des lendemains propres.”,
+“mots_cles_visuels”: [“shark underwater silhouette”, “city night reflection”, “anonymous man shadow”]
+},
+{
+“n”: 3,
+“texte”: “D’autres ont choisi les gros bouquins et le chemin le plus long, en espérant vivre leurs rêves éveillés.”,
+“mots_cles_visuels”: [“student studying alone”, “books late night”, “empty library cinematic”]
+},
+{
+“n”: 4,
+“texte”: “Deux routes différentes. Le même objectif : ne plus voir nos parents se fatiguer pour survivre.”,
+“mots_cles_visuels”: [“tired working hands”, “parents at kitchen table”, “factory worker hands”]
+},
+{
+“n”: 5,
+“texte”: “Là d’où je viens, demain reste incertain. Alors on tente avec ce qu’on a, avant que la vie choisisse pour nous.”,
+“mots_cles_visuels”: [“police lights reflection”, “apartment window night”, “urban street rain”]
+},
+{
+“n”: 6,
+“texte”: “On n’a pas choisi l’endroit. Mais on a appris à marcher droit, même sur un sol glissant.”,
+“mots_cles_visuels”: [“walking shoes close up”, “wet pavement night”, “anonymous man walking”]
+},
+{
+“n”: 7,
+“texte”: “Un pied dehors, l’autre encore dedans, je voulais seulement briller à ma manière. Mais plus j’avançais, moins je savais qui j’étais.”,
+“mots_cles_visuels”: [“man window reflection”, “door half open”, “split light silhouette”]
+},
+{
+“n”: 8,
+“texte”: “Est-ce qu’on voulait vraiment s’en sortir… ou juste rentrer dans un monde qui n’a jamais voulu de nous ?”,
+“mots_cles_visuels”: [“closed office door”, “man facing city lights”, “blurred silhouette glass”]
+}
+],
+“question_finale”: “Est-ce qu’on voulait vraiment s’en sortir… ou juste rentrer dans un monde qui n’a jamais voulu de nous ?”,
+“tension_exploree”: “Prologue — réussir sans perdre son identité”,
+“resume_pour_prochain_episode”: “Le narrateur a présenté les deux chemins empruntés pour s’en sortir : l’argent rapide et les études. L’épisode suivant confrontera concrètement son parcours long et incertain à la réussite immédiate de son meilleur ami.”
+}

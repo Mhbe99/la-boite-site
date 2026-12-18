@@ -3,11 +3,11 @@ name: Rendu épisode TikTok
 on:
   push:
     branches: [main]
-    paths: ['episodes/*.txt']
+    paths: ['episodes/*.txt', 'episodes/*.json']
   workflow_dispatch:
     inputs:
       episode:
-        description: 'Fichier à rendre (ex : episodes/ep01.txt)'
+        description: 'Fichier à rendre (ex : episodes/ep01.json)'
         required: true
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
           else
             before="${{ github.event.before }}"
             if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then before="${{ github.sha }}~1"; fi
-            files=$(git diff --name-only --diff-filter=AM "$before" "${{ github.sha }}" -- 'episodes/*.txt' | tr '\n' ' ')
+            files=$(git diff --name-only --diff-filter=AM "$before" "${{ github.sha }}" -- 'episodes/*.txt' 'episodes/*.json' | tr '\n' ' ')
           fi
           echo "files=$files" >> "$GITHUB_OUTPUT"
           echo "À rendre : $files"
@@ -60,10 +60,11 @@ jobs:
         working-directory: pipeline
         env:
           GH_TOKEN: ${{ github.token }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           set -e
           for f in ${{ steps.list.outputs.files }}; do
-            name=$(basename "$f" .txt)
+            name=$(basename "$f"); name="${name%.*}"
             echo "=== $name ==="
             python tts.py "../$f"
             title=$(python -c "import json;print(json.load(open('public/episode.json'))['title'])")

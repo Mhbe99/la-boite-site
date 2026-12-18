@@ -18,7 +18,9 @@ export type EpisodeProps = {
   words: Word[];
   durationSec: number;
   images: string[];
+  scenes?: Scene[];
 };
+export type Scene = {src: string; start: number; end: number};
 
 const FONT = 'Montserrat';
 loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-800-normal.woff2'), weight: '800'});
@@ -56,9 +58,27 @@ const buildPages = (words: Word[], totalSec: number): Page[] => {
   });
 };
 
-const Background: React.FC<{images: string[]}> = ({images}) => {
+const Background: React.FC<{images: string[]; scenes: Scene[]}> = ({images, scenes}) => {
   const frame = useCurrentFrame();
-  const {durationInFrames} = useVideoConfig();
+  const {durationInFrames, fps} = useVideoConfig();
+  const fade = 15;
+
+  if (scenes.length > 0) {
+    return (
+      <AbsoluteFill style={{backgroundColor: '#000'}}>
+        {scenes.map((sc, i) => {
+          const from = Math.round(sc.start * fps);
+          const len = Math.max(1, Math.round((sc.end - sc.start) * fps)) + (i < scenes.length - 1 ? fade : 0);
+          return (
+            <Sequence key={sc.src} from={from} durationInFrames={len}>
+              <KenBurns src={sc.src} len={len} fade={i === 0 ? 1 : fade} zoomIn={i % 2 === 0} />
+            </Sequence>
+          );
+        })}
+        <AbsoluteFill style={{backgroundColor: 'rgba(0,0,0,0.5)'}} />
+      </AbsoluteFill>
+    );
+  }
 
   if (images.length === 0) {
     const t = frame / 30;
@@ -74,7 +94,6 @@ const Background: React.FC<{images: string[]}> = ({images}) => {
   }
 
   const slice = durationInFrames / images.length;
-  const fade = 15;
   return (
     <AbsoluteFill style={{backgroundColor: '#000'}}>
       {images.map((src, i) => {
@@ -157,9 +176,9 @@ const ProgressBar: React.FC = () => {
   );
 };
 
-export const Episode: React.FC<EpisodeProps> = ({title, words, durationSec, images}) => (
+export const Episode: React.FC<EpisodeProps> = ({title, words, durationSec, images, scenes = []}) => (
   <AbsoluteFill style={{backgroundColor: '#000'}}>
-    <Background images={images} />
+    <Background images={images} scenes={scenes} />
     <Header title={title} />
     <Captions words={words} totalSec={durationSec} />
     <ProgressBar />

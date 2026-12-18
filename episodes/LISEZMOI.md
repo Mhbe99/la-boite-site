@@ -1,17 +1,25 @@
 # Déposer un épisode
 
-1. Crée un fichier `.txt` dans ce dossier (ex : `ep01.txt`).
-2. Contenu :
+Dépose un fichier `.json` (recommandé) ou `.txt` dans ce dossier, puis valide (Commit).
+La vidéo arrive en quelques minutes dans **Releases**.
+
+## Format JSON (recommandé)
 
 ```
-# Le prix de la réussite — Prologue
-voix: fr-FR-HenriNeural
-vitesse: -5%
-
-Ton texte ici...
+{
+  "titre": "Eternel Incompris - S’en sortir",
+  "voix_edge": "fr-FR-HenriNeural",
+  "vitesse": "-5%",
+  "segments": [
+    {"n": 1, "texte": "...", "mots_cles_visuels": ["mot-clé en anglais", "..."]}
+  ]
+}
 ```
 
-Les lignes `#`, `voix:` et `vitesse:` sont facultatives.
+- `voix_edge` et `vitesse` sont facultatifs.
+- Une photo Pexels par segment si le secret `PEXELS_API_KEY` est configuré.
+- Les autres champs (question_finale, resume…) sont ignorés par le rendu.
 
-3. Images facultatives : mets-les dans un dossier du même nom (ex : `episodes/ep01/1.jpg`, `2.jpg`…), à ajouter AVANT le `.txt`.
-4. Valide (Commit). La vidéo arrive en quelques minutes dans **Releases**, prête à télécharger.
+## Images perso (prioritaires sur Pexels)
+
+Dossier du même nom que l'épisode : `episodes/ep01/1.jpg`, `2.jpg`… à ajouter AVANT le fichier épisode.
