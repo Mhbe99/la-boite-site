@@ -9,7 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {Audio} from '@remotion/media';
+import {Audio, Video} from '@remotion/media';
 import {loadFont} from '@remotion/fonts';
 
 export type Word = {text: string; start: number; end: number};
@@ -20,7 +20,7 @@ export type EpisodeProps = {
   images: string[];
   scenes?: Scene[];
 };
-export type Scene = {src: string; start: number; end: number};
+export type Scene = {src: string; start: number; end: number; kind?: 'video' | 'image'};
 
 const FONT = 'Montserrat';
 loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-800-normal.woff2'), weight: '800'});
@@ -71,7 +71,11 @@ const Background: React.FC<{images: string[]; scenes: Scene[]}> = ({images, scen
           const len = Math.max(1, Math.round((sc.end - sc.start) * fps)) + (i < scenes.length - 1 ? fade : 0);
           return (
             <Sequence key={sc.src} from={from} durationInFrames={len}>
-              <KenBurns src={sc.src} len={len} fade={i === 0 ? 1 : fade} zoomIn={i % 2 === 0} />
+              {sc.kind === 'video' ? (
+                <Clip src={sc.src} len={len} fade={i === 0 ? 1 : fade} />
+              ) : (
+                <KenBurns src={sc.src} len={len} fade={i === 0 ? 1 : fade} zoomIn={i % 2 === 0} />
+              )}
             </Sequence>
           );
         })}
@@ -106,6 +110,17 @@ const Background: React.FC<{images: string[]; scenes: Scene[]}> = ({images, scen
         );
       })}
       <AbsoluteFill style={{backgroundColor: 'rgba(0,0,0,0.45)'}} />
+    </AbsoluteFill>
+  );
+};
+
+const Clip: React.FC<{src: string; len: number; fade: number}> = ({src, len, fade}) => {
+  const f = useCurrentFrame();
+  const scale = interpolate(f, [0, len], [1.0, 1.08]);
+  const opacity = interpolate(f, [0, fade], [0, 1], {extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{opacity, transform: `scale(${scale})`}}>
+      <Video src={staticFile(src)} muted loop objectFit="cover" style={{width: '100%', height: '100%'}} />
     </AbsoluteFill>
   );
 };

@@ -16,8 +16,8 @@ Format TXT :
 
 Visuels, par ordre de priorité :
     1. Images déposées dans episodes/<nom-episode>/ (réparties à parts égales)
-    2. Si PEXELS_API_KEY est défini et que le JSON a des mots-clés : une photo Pexels par segment,
-       affichée pendant la durée exacte du segment
+    2. Si PEXELS_API_KEY est défini et que le JSON a des mots-clés : chaque segment est découpé
+       en 1 à 3 plans (un par mot-clé), chacun illustré par un clip vidéo Pexels (photo en secours)
     3. Sinon : fond sombre animé
 
 Sorties dans pipeline/public/ : voice.mp3, episode.json (props Remotion), images/
@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -152,28 +153,78 @@ def pexels_photo(query: str, key: str, used: set[int]) -> bytes | None:
     return None
 
 
+def pexels_video(query: str, key: str, used: set[int]) -> bytes | None:
+    """Clip vidéo vertical Pexels : fichier MP4 le plus proche de 1080x1920."""
+    url = "https://api.pexels.com/videos/search?" + urllib.parse.urlencode(
+        {"query": query, "orientation": "portrait", "per_page": 15})
+    req = urllib.request.Request(url, headers={"Authorization": key, "User-Agent": "eternel-incompris"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        videos = json.load(r).get("videos", [])
+    for v in videos:
+        if v["id"] in used:
+            continue
+        files = [f for f in v.get("video_files", [])
+                 if f.get("file_type") == "video/mp4" and f.get("width") and f.get("height")
+                 and f["height"] >= f["width"] and f["height"] >= 960]
+        if not files:
+            continue
+        best = min(files, key=lambda f: abs(f["height"] - 1920))
+        used.add(v["id"])
+        req = urllib.request.Request(best["link"], headers={"User-Agent": "eternel-incompris"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read()
+    return None
+
+
+def prepare_clip(raw: Path, out: Path, seconds: float) -> bool:
+    """Recadre en 1080x1920, 30 i/s, sans son, boucle si le clip est trop court."""
+    cmd = ["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", str(raw),
+           "-t", f"{seconds + 0.6:.2f}", "-an",
+           "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(out)]
+    return subprocess.run(cmd).returncode == 0
+
+
 def pexels_scenes(segments: list[dict], seg_times: list[dict]) -> list[dict]:
+    """Découpe chaque segment en 1 à 3 plans (un par mot-clé) : clip vidéo, sinon photo."""
     key = os.environ.get("PEXELS_API_KEY", "").strip()
     if not key or not any(s["keywords"] for s in segments):
         return []
     IMAGES.mkdir(parents=True, exist_ok=True)
-    scenes, used = [], set()
+    scenes, used_v, used_p = [], set(), set()
     for i, (seg, t) in enumerate(zip(segments, seg_times), start=1):
-        data = None
-        for kw in seg["keywords"]:
-            try:
-                data = pexels_photo(kw, key, used)
-            except Exception as exc:  # réseau / quota : on passe au mot-clé suivant
-                print(f"  Pexels « {kw} » : {exc}")
-            if data:
-                print(f"  Segment {i} : photo Pexels « {kw} »")
-                break
-        if data:
-            name = f"images/seg{i:02d}.jpg"
-            (PUBLIC / name).write_bytes(data)
-            scenes.append({"src": name, "start": t["start"], "end": t["end"]})
-        elif scenes:  # aucune photo : on prolonge la précédente
-            scenes[-1]["end"] = t["end"]
+        kws = seg["keywords"][:3] or [""]
+        part = (t["end"] - t["start"]) / len(kws)
+        for j, kw in enumerate(kws):
+            p_start, p_end = t["start"] + j * part, t["start"] + (j + 1) * part
+            scene = None
+            if kw:
+                try:
+                    data = pexels_video(kw, key, used_v)
+                    if data:
+                        raw = IMAGES / f"raw{i:02d}{j}.mp4"
+                        raw.write_bytes(data)
+                        name = f"images/seg{i:02d}-{j}.mp4"
+                        if prepare_clip(raw, PUBLIC / name, p_end - p_start):
+                            scene = {"src": name, "kind": "video"}
+                        raw.unlink(missing_ok=True)
+                except Exception as exc:
+                    print(f"  Vidéo Pexels « {kw} » : {exc}")
+                if scene is None:
+                    try:
+                        data = pexels_photo(kw, key, used_p)
+                        if data:
+                            name = f"images/seg{i:02d}-{j}.jpg"
+                            (PUBLIC / name).write_bytes(data)
+                            scene = {"src": name, "kind": "image"}
+                    except Exception as exc:
+                        print(f"  Photo Pexels « {kw} » : {exc}")
+            if scene:
+                print(f"  Segment {i}.{j + 1} : {scene['kind']} « {kw} »")
+                scene.update(start=round(p_start, 3), end=round(p_end, 3))
+                scenes.append(scene)
+            elif scenes:  # rien trouvé : on prolonge le plan précédent
+                scenes[-1]["end"] = round(p_end, 3)
     return scenes
 
 
@@ -200,7 +251,7 @@ def main() -> None:
     props = {"title": ep["title"], "words": words, "durationSec": round(duration, 3),
              "images": images, "scenes": scenes}
     (PUBLIC / "episode.json").write_text(json.dumps(props, ensure_ascii=False, indent=1), encoding="utf-8")
-    visuals = f"{len(images)} images déposées" if images else (f"{len(scenes)} photos Pexels" if scenes else "fond animé")
+    visuals = f"{len(images)} images déposées" if images else (f"{sum(x['kind'] == 'video' for x in scenes)} clips vidéo + {sum(x['kind'] == 'image' for x in scenes)} photos Pexels" if scenes else "fond animé")
     print(f"OK : « {ep['title']} » — {len(ep['segments'])} segments, {len(words)} mots, "
           f"{duration:.1f} s, voix {ep['voice']} {ep['rate']}, visuels : {visuals}")
 
