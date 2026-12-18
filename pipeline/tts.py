@@ -249,7 +249,7 @@ def main() -> None:
         scenes[-1]["end"] = round(duration, 3)
 
     props = {"title": ep["title"], "words": words, "durationSec": round(duration, 3),
-             "images": images, "scenes": scenes}
+             "images": images, "scenes": scenes, "segments": seg_times}
     (PUBLIC / "episode.json").write_text(json.dumps(props, ensure_ascii=False, indent=1), encoding="utf-8")
     visuals = f"{len(images)} images déposées" if images else (f"{sum(x['kind'] == 'video' for x in scenes)} clips vidéo + {sum(x['kind'] == 'image' for x in scenes)} photos Pexels" if scenes else "fond animé")
     print(f"OK : « {ep['title']} » — {len(ep['segments'])} segments, {len(words)} mots, "

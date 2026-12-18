@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   AbsoluteFill,
+  random,
   Img,
   Sequence,
   interpolate,
@@ -19,6 +20,7 @@ export type EpisodeProps = {
   durationSec: number;
   images: string[];
   scenes?: Scene[];
+  segments?: {start: number; end: number}[];
 };
 export type Scene = {src: string; start: number; end: number; kind?: 'video' | 'image'};
 
@@ -58,7 +60,52 @@ const buildPages = (words: Word[], totalSec: number): Page[] => {
   });
 };
 
-const Background: React.FC<{images: string[]; scenes: Scene[]}> = ({images, scenes}) => {
+
+// Teintes par segment (ambiance nuit urbaine, cinéma)
+const PALETTE = ['#1b2a4a', '#0d3b4c', '#3a2448', '#4a2a1b', '#1f3a2e', '#2c2c54', '#4a1b2a', '#202a3a'];
+
+const AnimatedBackdrop: React.FC<{segments: {start: number; end: number}[]}> = ({segments}) => {
+  const frame = useCurrentFrame();
+  const {fps, width, height} = useVideoConfig();
+  const t = frame / fps;
+  const idx = Math.max(0, segments.findIndex((s) => t >= s.start && t < s.end));
+  const seg = segments[idx] ?? {start: 0, end: 1e9};
+  const color = PALETTE[idx % PALETTE.length];
+  const sinceStart = frame - Math.round(seg.start * fps);
+  const flash = idx > 0 ? interpolate(sinceStart, [0, 2, 10], [0, 0.55, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) : 0;
+  const zoom = 1 + 0.06 * interpolate(sinceStart, [0, 8], [1, 0], {extrapolateRight: 'clamp'});
+  const lx = 50 + 30 * Math.sin(t * 0.35 + idx);
+  const ly = 35 + 20 * Math.cos(t * 0.27 + idx * 2);
+  const sweep = ((t * 0.12 + idx * 0.37) % 1.6) - 0.3;
+
+  return (
+    <AbsoluteFill style={{transform: `scale(${zoom})`}}>
+      <AbsoluteFill style={{background: `radial-gradient(circle at ${lx}% ${ly}%, ${color} 0%, #0a0a10 60%, #000 100%)`}} />
+      {new Array(28).fill(0).map((_, i) => {
+        const sx = random(`x${i}`) * width;
+        const speed = 15 + random(`s${i}`) * 40;
+        const size = 6 + random(`r${i}`) * 26;
+        const y = height - ((random(`y${i}`) * height + t * speed) % (height + 100));
+        const op = 0.15 + 0.35 * random(`o${i}`) * (0.6 + 0.4 * Math.sin(t * 2 + i));
+        return (
+          <div key={i} style={{position: 'absolute', left: sx + 20 * Math.sin(t * 0.8 + i), top: y, width: size, height: size,
+            borderRadius: '50%', background: 'rgba(245,185,66,1)', opacity: op, filter: `blur(${size / 4}px)`}} />
+        );
+      })}
+      <AbsoluteFill style={{background: `linear-gradient(115deg, transparent ${sweep * 100 - 12}%, rgba(255,255,255,0.07) ${sweep * 100}%, transparent ${sweep * 100 + 12}%)`}} />
+      <AbsoluteFill style={{background: 'radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.75) 100%)'}} />
+      <AbsoluteFill style={{opacity: 0.12, mixBlendMode: 'overlay'}}>
+        <svg width="100%" height="100%">
+          <filter id={`g${frame % 6}`}><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={frame % 6} /></filter>
+          <rect width="100%" height="100%" filter={`url(#g${frame % 6})`} />
+        </svg>
+      </AbsoluteFill>
+      <AbsoluteFill style={{backgroundColor: 'white', opacity: flash}} />
+    </AbsoluteFill>
+  );
+};
+
+const Background: React.FC<{images: string[]; scenes: Scene[]; segments: {start: number; end: number}[]}> = ({images, scenes, segments}) => {
   const frame = useCurrentFrame();
   const {durationInFrames, fps} = useVideoConfig();
   const fade = 15;
@@ -82,6 +129,10 @@ const Background: React.FC<{images: string[]; scenes: Scene[]}> = ({images, scen
         <AbsoluteFill style={{backgroundColor: 'rgba(0,0,0,0.5)'}} />
       </AbsoluteFill>
     );
+  }
+
+  if (images.length === 0 && segments.length > 0) {
+    return <AnimatedBackdrop segments={segments} />;
   }
 
   if (images.length === 0) {
@@ -176,7 +227,7 @@ const Header: React.FC<{title: string}> = ({title}) => (
   <AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: FONT}}>
     <div style={{fontWeight: 800, fontSize: 34, letterSpacing: 10, color: GOLD}}>ÉTERNEL INCOMPRIS</div>
     <div style={{fontWeight: 600, fontSize: 36, color: 'rgba(255,255,255,0.85)', marginTop: 14, textAlign: 'center', padding: '0 80px'}}>
-      {title}
+      {title.replace(/^\s*[ÉE]ternel\s+Incompris\s*[-–—:]\s*/i, '')}
     </div>
   </AbsoluteFill>
 );
@@ -191,9 +242,9 @@ const ProgressBar: React.FC = () => {
   );
 };
 
-export const Episode: React.FC<EpisodeProps> = ({title, words, durationSec, images, scenes = []}) => (
+export const Episode: React.FC<EpisodeProps> = ({title, words, durationSec, images, scenes = [], segments = []}) => (
   <AbsoluteFill style={{backgroundColor: '#000'}}>
-    <Background images={images} scenes={scenes} />
+    <Background images={images} scenes={scenes} segments={segments} />
     <Header title={title} />
     <Captions words={words} totalSec={durationSec} />
     <ProgressBar />
