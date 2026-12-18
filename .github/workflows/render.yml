@@ -59,27 +59,22 @@ jobs:
           cache: npm
           cache-dependency-path: pipeline/package-lock.json
 
-      - name: Cache modèles voix
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/huggingface
-            ~/.cache/pip
-          key: voice-models-chatterbox-0.1.7-fw-small
-
       - name: Installation
         working-directory: pipeline
         env:
           VOICE_KEY: ${{ secrets.VOICE_KEY }}
         run: |
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          pip install -r requirements.txt
-          npm ci
-          npx remotion browser ensure
+          pip install -q uv
+          uv pip install --system -r requirements.txt
+          (npm ci && npx remotion browser ensure) &
+          NODE_PID=$!
           if [ -n "$VOICE_KEY" ]; then
-            pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-            pip install chatterbox-tts==0.1.7 faster-whisper
+            uv pip install --system torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+            uv pip install --system chatterbox-tts==0.1.7 faster-whisper
+            python -c "import torch;print('torch', torch.__version__)"
           fi
+          wait $NODE_PID
 
       - name: Voix + rendu + publication
         working-directory: pipeline
