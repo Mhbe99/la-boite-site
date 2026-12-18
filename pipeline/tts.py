@@ -30,7 +30,10 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from pathlib import Path
 
@@ -138,16 +141,17 @@ def local_images(episode_path: Path) -> list[str]:
     return names
 
 
-def pexels_photo(query: str, key: str, used: set[int]) -> bytes | None:
+def pexels_photo(query: str, key: str, used: set[int], lock: threading.Lock | None = None) -> bytes | None:
     url = "https://api.pexels.com/v1/search?" + urllib.parse.urlencode(
         {"query": query, "orientation": "portrait", "per_page": 15})
     req = urllib.request.Request(url, headers={"Authorization": key, "User-Agent": "eternel-incompris"})
     with urllib.request.urlopen(req, timeout=20) as r:
         photos = json.load(r).get("photos", [])
     for p in photos:
-        if p["id"] in used:
-            continue
-        used.add(p["id"])
+        with (lock or threading.Lock()):
+            if p["id"] in used:
+                continue
+            used.add(p["id"])
         img_url = p["src"]["original"] + "?auto=compress&cs=tinysrgb&fit=crop&w=1080&h=1920"
         req = urllib.request.Request(img_url, headers={"User-Agent": "eternel-incompris"})
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -155,7 +159,7 @@ def pexels_photo(query: str, key: str, used: set[int]) -> bytes | None:
     return None
 
 
-def pexels_video(query: str, key: str, used: set[int]) -> bytes | None:
+def pexels_video(query: str, key: str, used: set[int], lock: threading.Lock | None = None) -> bytes | None:
     """Clip vidéo vertical Pexels : fichier MP4 le plus proche de 1080x1920."""
     url = "https://api.pexels.com/videos/search?" + urllib.parse.urlencode(
         {"query": query, "orientation": "portrait", "per_page": 15})
@@ -163,15 +167,19 @@ def pexels_video(query: str, key: str, used: set[int]) -> bytes | None:
     with urllib.request.urlopen(req, timeout=20) as r:
         videos = json.load(r).get("videos", [])
     for v in videos:
-        if v["id"] in used:
-            continue
+        with (lock or threading.Lock()):
+            if v["id"] in used:
+                continue
         files = [f for f in v.get("video_files", [])
                  if f.get("file_type") == "video/mp4" and f.get("width") and f.get("height")
                  and f["height"] >= f["width"] and f["height"] >= 960]
         if not files:
             continue
         best = min(files, key=lambda f: abs(f["height"] - 1920))
-        used.add(v["id"])
+        with (lock or threading.Lock()):
+            if v["id"] in used:
+                continue
+            used.add(v["id"])
         req = urllib.request.Request(best["link"], headers={"User-Agent": "eternel-incompris"})
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.read()
@@ -187,46 +195,58 @@ def prepare_clip(raw: Path, out: Path, seconds: float) -> bool:
     return subprocess.run(cmd).returncode == 0
 
 
+def _fetch_scene(job: dict, key: str, used_v: set, used_p: set, lock: threading.Lock) -> dict | None:
+    """Télécharge et prépare un plan (clip vidéo, sinon photo). Exécuté en parallèle."""
+    i, j, kw = job["i"], job["j"], job["kw"]
+    if not kw:
+        return None
+    try:
+        data = pexels_video(kw, key, used_v, lock)
+        if data:
+            raw = IMAGES / f"raw{i:02d}{j}.mp4"
+            raw.write_bytes(data)
+            name = f"images/seg{i:02d}-{j}.mp4"
+            ok = prepare_clip(raw, PUBLIC / name, job["end"] - job["start"])
+            raw.unlink(missing_ok=True)
+            if ok:
+                return {"src": name, "kind": "video"}
+    except Exception as exc:
+        print(f"  Vidéo Pexels « {kw} » : {exc}")
+    try:
+        data = pexels_photo(kw, key, used_p, lock)
+        if data:
+            name = f"images/seg{i:02d}-{j}.jpg"
+            (PUBLIC / name).write_bytes(data)
+            return {"src": name, "kind": "image"}
+    except Exception as exc:
+        print(f"  Photo Pexels « {kw} » : {exc}")
+    return None
+
+
 def pexels_scenes(segments: list[dict], seg_times: list[dict]) -> list[dict]:
-    """Découpe chaque segment en 1 à 3 plans (un par mot-clé) : clip vidéo, sinon photo."""
+    """Découpe chaque segment en 1 à 3 plans (un par mot-clé) ; téléchargements en parallèle."""
     key = os.environ.get("PEXELS_API_KEY", "").strip()
     if not key or not any(s["keywords"] for s in segments):
         return []
     IMAGES.mkdir(parents=True, exist_ok=True)
-    scenes, used_v, used_p = [], set(), set()
+    jobs = []
     for i, (seg, t) in enumerate(zip(segments, seg_times), start=1):
         kws = seg["keywords"][:3] or [""]
         part = (t["end"] - t["start"]) / len(kws)
         for j, kw in enumerate(kws):
-            p_start, p_end = t["start"] + j * part, t["start"] + (j + 1) * part
-            scene = None
-            if kw:
-                try:
-                    data = pexels_video(kw, key, used_v)
-                    if data:
-                        raw = IMAGES / f"raw{i:02d}{j}.mp4"
-                        raw.write_bytes(data)
-                        name = f"images/seg{i:02d}-{j}.mp4"
-                        if prepare_clip(raw, PUBLIC / name, p_end - p_start):
-                            scene = {"src": name, "kind": "video"}
-                        raw.unlink(missing_ok=True)
-                except Exception as exc:
-                    print(f"  Vidéo Pexels « {kw} » : {exc}")
-                if scene is None:
-                    try:
-                        data = pexels_photo(kw, key, used_p)
-                        if data:
-                            name = f"images/seg{i:02d}-{j}.jpg"
-                            (PUBLIC / name).write_bytes(data)
-                            scene = {"src": name, "kind": "image"}
-                    except Exception as exc:
-                        print(f"  Photo Pexels « {kw} » : {exc}")
-            if scene:
-                print(f"  Segment {i}.{j + 1} : {scene['kind']} « {kw} »")
-                scene.update(start=round(p_start, 3), end=round(p_end, 3))
-                scenes.append(scene)
-            elif scenes:  # rien trouvé : on prolonge le plan précédent
-                scenes[-1]["end"] = round(p_end, 3)
+            jobs.append({"i": i, "j": j, "kw": kw,
+                         "start": t["start"] + j * part, "end": t["start"] + (j + 1) * part})
+    used_v, used_p, lock = set(), set(), threading.Lock()
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(lambda jb: _fetch_scene(jb, key, used_v, used_p, lock), jobs))
+    scenes = []
+    for jb, scene in zip(jobs, results):  # ordre chronologique conservé
+        if scene:
+            print(f"  Segment {jb['i']}.{jb['j'] + 1} : {scene['kind']} « {jb['kw']} »")
+            scene.update(start=round(jb["start"], 3), end=round(jb["end"], 3))
+            scenes.append(scene)
+        elif scenes:  # rien trouvé : on prolonge le plan précédent
+            scenes[-1]["end"] = round(jb["end"], 3)
     return scenes
 
 
@@ -238,6 +258,7 @@ def main() -> None:
     episode_path = Path(sys.argv[1]).resolve()
     ep = parse_json(episode_path) if episode_path.suffix.lower() == ".json" else parse_txt(episode_path)
 
+    t0 = time.time()
     if clone_voice.available():
         print("Voix : clonée (Chatterbox)", flush=True)
         words, seg_times = clone_voice.synthesize(ep["segments"], PUBLIC / "voice.mp3")
@@ -249,9 +270,12 @@ def main() -> None:
         sys.exit("Edge TTS n'a renvoyé aucun mot : vérifie le nom de la voix.")
     duration = max(seg_times[-1]["end"], words[-1]["end"]) + TAIL_SECONDS
 
+    print(f"  ⏱ voix : {time.time() - t0:.0f} s", flush=True)
+    t1 = time.time()
     shutil.rmtree(IMAGES, ignore_errors=True)
     images = local_images(episode_path)
     scenes = [] if images else pexels_scenes(ep["segments"], seg_times)
+    print(f"  ⏱ visuels : {time.time() - t1:.0f} s", flush=True)
     if scenes:  # couvre le tout début et la fin de la vidéo
         scenes[0]["start"] = 0
         scenes[-1]["end"] = round(duration, 3)

@@ -13,14 +13,11 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: render
-  cancel-in-progress: false
-
 jobs:
-  render:
+  list:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    outputs:
+      files: ${{ steps.list.outputs.files }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,8 +33,21 @@ jobs:
             if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then before="${{ github.sha }}~1"; fi
             files=$(git diff --name-only --diff-filter=AM "$before" "${{ github.sha }}" -- 'episodes/*.txt' 'episodes/*.json' | tr '\n' ' ')
           fi
-          echo "files=$files" >> "$GITHUB_OUTPUT"
-          echo "À rendre : $files"
+          json=$(printf '%s\n' $files | python3 -c "import json,sys;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
+          echo "files=$json" >> "$GITHUB_OUTPUT"
+          echo "À rendre : $json"
+
+  render:
+    needs: list
+    if: needs.list.outputs.files != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJson(needs.list.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
@@ -81,16 +91,17 @@ jobs:
         run: |
           set -eo pipefail
           exec > >(tee -a render.log) 2>&1
-          for f in ${{ steps.list.outputs.files }}; do
-            name=$(basename "$f"); name="${name%.*}"
-            echo "=== $name ==="
-            python tts.py "../$f"
-            title=$(python -c "import json;print(json.load(open('public/episode.json'))['title'])")
-            npx remotion render src/index.ts Episode "out/$name.mp4" --props=public/episode.json --log=error
-            tag="$name-${{ github.run_number }}"
-            gh release create "$tag" "out/$name.mp4" --title "$title" \
-              --notes "Vidéo prête pour TikTok (1080x1920). Source : $f"
-          done
+          f="${{ matrix.file }}"
+          name=$(basename "$f"); name="${name%.*}"
+          echo "=== $name ==="
+          python tts.py "../$f"
+          title=$(python -c "import json;print(json.load(open('public/episode.json'))['title'])")
+          t0=$(date +%s)
+          npx remotion render src/index.ts Episode "out/$name.mp4" --props=public/episode.json --concurrency=4 --log=error
+          echo "  ⏱ rendu vidéo : $(( $(date +%s) - t0 )) s"
+          tag="$name-${{ github.run_number }}"
+          gh release create "$tag" "out/$name.mp4" --title "$title" \
+            --notes "Vidéo prête pour TikTok (1080x1920). Source : $f"
 
       - name: Journal en cas d'échec
         if: failure()
@@ -99,4 +110,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           touch render.log
-          gh release create "log-${{ github.run_number }}" render.log --title "Échec rendu #${{ github.run_number }}" --notes "Journal du rendu en échec." --prerelease
+          name=$(basename "${{ matrix.file }}"); name="${name%.*}"
+          gh release create "log-$name-${{ github.run_number }}" render.log --title "Échec rendu $name #${{ github.run_number }}" --notes "Journal du rendu en échec." --prerelease
