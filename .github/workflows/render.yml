@@ -1,0 +1,74 @@
+name: Rendu épisode TikTok
+
+on:
+  push:
+    branches: [main]
+    paths: ['episodes/*.txt']
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: 'Fichier à rendre (ex : episodes/ep01.txt)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Épisodes à rendre
+        id: list
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            files="${{ inputs.episode }}"
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then before="${{ github.sha }}~1"; fi
+            files=$(git diff --name-only --diff-filter=AM "$before" "${{ github.sha }}" -- 'episodes/*.txt' | tr '\n' ' ')
+          fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          echo "À rendre : $files"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: pipeline/package-lock.json
+
+      - name: Installation
+        working-directory: pipeline
+        run: |
+          pip install -r requirements.txt
+          npm ci
+          npx remotion browser ensure
+
+      - name: Voix + rendu + publication
+        working-directory: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          for f in ${{ steps.list.outputs.files }}; do
+            name=$(basename "$f" .txt)
+            echo "=== $name ==="
+            python tts.py "../$f"
+            title=$(python -c "import json;print(json.load(open('public/episode.json'))['title'])")
+            npx remotion render src/index.ts Episode "out/$name.mp4" --props=public/episode.json --log=error
+            tag="$name-${{ github.run_number }}"
+            gh release create "$tag" "out/$name.mp4" --title "$title" \
+              --notes "Vidéo prête pour TikTok (1080x1920). Source : $f"
+          done

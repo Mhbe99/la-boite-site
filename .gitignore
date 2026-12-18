@@ -1,0 +1,5 @@
+pipeline/node_modules/
+pipeline/out/
+pipeline/public/voice.mp3
+pipeline/public/episode.json
+pipeline/public/images/

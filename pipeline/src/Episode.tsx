@@ -1,0 +1,168 @@
+import React from 'react';
+import {
+  AbsoluteFill,
+  Img,
+  Sequence,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import {Audio} from '@remotion/media';
+import {loadFont} from '@remotion/fonts';
+
+export type Word = {text: string; start: number; end: number};
+export type EpisodeProps = {
+  title: string;
+  words: Word[];
+  durationSec: number;
+  images: string[];
+};
+
+const FONT = 'Montserrat';
+loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-800-normal.woff2'), weight: '800'});
+loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-600-normal.woff2'), weight: '600'});
+
+const GOLD = '#F5B942';
+const MAX_WORDS_PER_PAGE = 3;
+const PAUSE_BREAK_SEC = 0.35;
+
+type Page = {words: Word[]; start: number; end: number};
+
+// Regroupe les mots en « pages » de sous-titres : 3 mots max, coupure sur les pauses de la voix.
+const buildPages = (words: Word[], totalSec: number): Page[] => {
+  const pages: Page[] = [];
+  let current: Word[] = [];
+  words.forEach((w, i) => {
+    const prev = words[i - 1];
+    const pause = prev ? w.start - prev.end : 0;
+    if (current.length >= MAX_WORDS_PER_PAGE || (current.length > 0 && pause > PAUSE_BREAK_SEC)) {
+      pages.push({words: current, start: current[0].start, end: w.start});
+      current = [];
+    }
+    current.push(w);
+  });
+  if (current.length) {
+    const last = current[current.length - 1];
+    pages.push({words: current, start: current[0].start, end: Math.min(totalSec, last.end + 0.6)});
+  }
+  // Une page reste affichée jusqu'à la suivante, sauf longue pause (écran épuré).
+  return pages.map((p, i) => {
+    const lastWord = p.words[p.words.length - 1];
+    const next = pages[i + 1];
+    const end = next && next.start - lastWord.end > 1.0 ? lastWord.end + 0.5 : p.end;
+    return {...p, end};
+  });
+};
+
+const Background: React.FC<{images: string[]}> = ({images}) => {
+  const frame = useCurrentFrame();
+  const {durationInFrames} = useVideoConfig();
+
+  if (images.length === 0) {
+    const t = frame / 30;
+    const x = 50 + 18 * Math.sin(t * 0.25);
+    const y = 40 + 12 * Math.cos(t * 0.18);
+    return (
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(circle at ${x}% ${y}%, #2a2238 0%, #121018 45%, #060608 100%)`,
+        }}
+      />
+    );
+  }
+
+  const slice = durationInFrames / images.length;
+  const fade = 15;
+  return (
+    <AbsoluteFill style={{backgroundColor: '#000'}}>
+      {images.map((src, i) => {
+        const from = Math.floor(i * slice);
+        const len = Math.ceil(slice) + fade;
+        return (
+          <Sequence key={src} from={from} durationInFrames={len}>
+            <KenBurns src={src} len={len} fade={fade} zoomIn={i % 2 === 0} />
+          </Sequence>
+        );
+      })}
+      <AbsoluteFill style={{backgroundColor: 'rgba(0,0,0,0.45)'}} />
+    </AbsoluteFill>
+  );
+};
+
+const KenBurns: React.FC<{src: string; len: number; fade: number; zoomIn: boolean}> = ({src, len, fade, zoomIn}) => {
+  const f = useCurrentFrame();
+  const scale = interpolate(f, [0, len], zoomIn ? [1.0, 1.12] : [1.12, 1.0]);
+  const opacity = interpolate(f, [0, fade], [0, 1], {extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{opacity}}>
+      <Img src={staticFile(src)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${scale})`}} />
+    </AbsoluteFill>
+  );
+};
+
+const Captions: React.FC<{words: Word[]; totalSec: number}> = ({words, totalSec}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const t = frame / fps;
+  const page = buildPages(words, totalSec).find((p) => t >= p.start && t < p.end);
+  if (!page) return null;
+  const pop = spring({frame: frame - Math.round(page.start * fps), fps, config: {damping: 14, stiffness: 180}});
+
+  return (
+    <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', padding: '0 70px'}}>
+      <div
+        style={{
+          fontFamily: FONT,
+          fontWeight: 800,
+          fontSize: 92,
+          lineHeight: 1.15,
+          textAlign: 'center',
+          textTransform: 'uppercase',
+          color: 'white',
+          transform: `scale(${0.85 + 0.15 * pop})`,
+          textShadow: '0 6px 24px rgba(0,0,0,0.85)',
+        }}
+      >
+        {page.words.map((w, i) => {
+          const active = t >= w.start && t < (page.words[i + 1]?.start ?? page.end);
+          return (
+            <span key={`${w.start}-${i}`} style={{color: active ? GOLD : 'white', margin: '0 12px', display: 'inline-block'}}>
+              {w.text}
+            </span>
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Header: React.FC<{title: string}> = ({title}) => (
+  <AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: FONT}}>
+    <div style={{fontWeight: 800, fontSize: 34, letterSpacing: 10, color: GOLD}}>ÉTERNEL INCOMPRIS</div>
+    <div style={{fontWeight: 600, fontSize: 36, color: 'rgba(255,255,255,0.85)', marginTop: 14, textAlign: 'center', padding: '0 80px'}}>
+      {title}
+    </div>
+  </AbsoluteFill>
+);
+
+const ProgressBar: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {durationInFrames} = useVideoConfig();
+  return (
+    <AbsoluteFill style={{justifyContent: 'flex-end'}}>
+      <div style={{height: 10, width: `${(frame / durationInFrames) * 100}%`, backgroundColor: GOLD, marginBottom: 0}} />
+    </AbsoluteFill>
+  );
+};
+
+export const Episode: React.FC<EpisodeProps> = ({title, words, durationSec, images}) => (
+  <AbsoluteFill style={{backgroundColor: '#000'}}>
+    <Background images={images} />
+    <Header title={title} />
+    <Captions words={words} totalSec={durationSec} />
+    <ProgressBar />
+    <Audio src={staticFile('voice.mp3')} />
+  </AbsoluteFill>
+);

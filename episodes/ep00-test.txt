@@ -1,0 +1,7 @@
+# Épisode test
+voix: fr-FR-HenriNeural
+vitesse: -5%
+
+Ils disent que tu as changé.
+Mais personne ne demande ce que ça t'a coûté.
+Toi, tu sais. Chaque marche montée, c'est un bout de toi laissé en bas.
