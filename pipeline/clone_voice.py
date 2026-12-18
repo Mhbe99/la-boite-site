@@ -121,7 +121,9 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
             part = tmp / f"part{len(pieces):03d}.wav"
             ta.save(str(part), wav, sr)
             dur = wav.shape[-1] / sr
-            segs, _ = whisper.transcribe(str(part), language="fr", word_timestamps=True)
+            # Audio passé en mémoire (16 kHz mono float32) : évite le décodage via PyAV
+            audio16 = ta.functional.resample(wav, sr, 16000).squeeze(0).numpy().astype("float32")
+            segs, _ = whisper.transcribe(audio16, language="fr", word_timestamps=True)
             heard = [{"text": w.word.strip(), "start": w.start, "end": w.end}
                      for s in segs for w in (s.words or [])]
             words += _align(_display_words(chunk), heard, t, t + dur)

@@ -77,6 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           VOICE_KEY: ${{ secrets.VOICE_KEY }}
+          TQDM_DISABLE: '1'
         run: |
           set -eo pipefail
           exec > >(tee -a render.log) 2>&1
