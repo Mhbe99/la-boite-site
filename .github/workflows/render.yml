@@ -20,7 +20,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,21 +49,37 @@ jobs:
           cache: npm
           cache-dependency-path: pipeline/package-lock.json
 
+      - name: Cache modèles voix
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/pip
+          key: voice-models-chatterbox-0.1.7-fw-small
+
       - name: Installation
         working-directory: pipeline
+        env:
+          VOICE_KEY: ${{ secrets.VOICE_KEY }}
         run: |
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           pip install -r requirements.txt
           npm ci
           npx remotion browser ensure
+          if [ -n "$VOICE_KEY" ]; then
+            pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+            pip install chatterbox-tts==0.1.7 faster-whisper
+          fi
 
       - name: Voix + rendu + publication
         working-directory: pipeline
         env:
           GH_TOKEN: ${{ github.token }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          VOICE_KEY: ${{ secrets.VOICE_KEY }}
         run: |
-          set -e
+          set -eo pipefail
+          exec > >(tee -a render.log) 2>&1
           for f in ${{ steps.list.outputs.files }}; do
             name=$(basename "$f"); name="${name%.*}"
             echo "=== $name ==="
@@ -74,3 +90,12 @@ jobs:
             gh release create "$tag" "out/$name.mp4" --title "$title" \
               --notes "Vidéo prête pour TikTok (1080x1920). Source : $f"
           done
+
+      - name: Journal en cas d'échec
+        if: failure()
+        working-directory: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch render.log
+          gh release create "log-${{ github.run_number }}" render.log --title "Échec rendu #${{ github.run_number }}" --notes "Journal du rendu en échec." --prerelease

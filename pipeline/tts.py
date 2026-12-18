@@ -36,6 +36,8 @@ from pathlib import Path
 
 import edge_tts
 
+import clone_voice
+
 DEFAULT_VOICE = "fr-FR-HenriNeural"
 DEFAULT_RATE = "-5%"
 TICKS_PER_SECOND = 10_000_000  # offsets Edge TTS en unités de 100 ns
@@ -236,7 +238,13 @@ def main() -> None:
     episode_path = Path(sys.argv[1]).resolve()
     ep = parse_json(episode_path) if episode_path.suffix.lower() == ".json" else parse_txt(episode_path)
 
-    words, seg_times = asyncio.run(synthesize(ep))
+    if clone_voice.available():
+        print("Voix : clonée (Chatterbox)", flush=True)
+        words, seg_times = clone_voice.synthesize(ep["segments"], PUBLIC / "voice.mp3")
+        ep["voice"], ep["rate"] = "voix clonée", ""
+    else:
+        print("Voix : Edge TTS", flush=True)
+        words, seg_times = asyncio.run(synthesize(ep))
     if not words:
         sys.exit("Edge TTS n'a renvoyé aucun mot : vérifie le nom de la voix.")
     duration = max(seg_times[-1]["end"], words[-1]["end"]) + TAIL_SECONDS

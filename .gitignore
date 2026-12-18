@@ -4,3 +4,4 @@ pipeline/public/voice.mp3
 pipeline/public/episode.json
 pipeline/public/images/
 __pycache__/
+pipeline/render.log
