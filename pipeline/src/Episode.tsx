@@ -27,7 +27,7 @@ export type EpisodeProps = {
   outroStart?: number;
 };
 
-export const OUTRO_SECONDS = 4.6;
+export const OUTRO_SECONDS = 4.0;
 export type Scene = {src: string; start: number; end: number; kind?: 'video' | 'image'};
 
 const FONT = 'Montserrat';
@@ -307,42 +307,63 @@ const Grade: React.FC<{children: React.ReactNode}> = ({children}) => (
 );
 
 
-// ---------- Signature de fin : « Éternel Incompris » écrit à la main, puis le logo ----------
+// ---------- Signature de fin : le logo « Éternel Incompris » prend vie ----------
+// Repères mesurés sur brand/logo.png (1254 x 1254) : anneau centre (627, 604.5) rayon 481,
+// texte y 781-972 / x 355-899, visages au-dessus de y 780.
+const LOGO = 1000; // taille d'affichage
+const k = LOGO / 1254;
+
 const Outro: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const writeStart = 8, writeEnd = Math.round(1.9 * fps);
-  const logoIn = Math.round(2.7 * fps);
-  const progress = interpolate(frame, [writeStart, writeEnd], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const eased = 1 - Math.pow(1 - progress, 1.6);
-  const paperIn = interpolate(frame, [0, 8], [0, 1], {extrapolateRight: 'clamp'});
-  const logoOpacity = interpolate(frame, [logoIn, logoIn + 14], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const logoScale = interpolate(frame, [logoIn, logoIn + 2 * fps], [1.0, 1.05], {extrapolateLeft: 'clamp'});
-  const reveal = (from: number, to: number) => interpolate(eased, [from, to], [0, 100], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const line1 = reveal(0, 0.48), line2 = reveal(0.52, 1);
-  const nib = (pct: number, top: number) => (pct > 0 && pct < 100 ? (
-    <div style={{position: 'absolute', left: `calc(${pct}% - 6px)`, top, width: 12, height: 12, borderRadius: 6, background: '#1d2a6b', opacity: 0.8}} />
-  ) : null);
-  const ink: React.CSSProperties = {fontFamily: HAND, fontWeight: 700, fontSize: 190, color: '#1d2a6b', lineHeight: 1, whiteSpace: 'nowrap', paddingRight: 30};
+  const f = useCurrentFrame();
+  const c = (a: number, b: number, from = 0, to = 1) =>
+    interpolate(f, [a, b], [from, to], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const ring = c(0, 26);
+  const faces = c(8, 40);
+  const text = c(36, 58);
+  const star = (delay: number) => interpolate(f, [52 + delay, 60 + delay, 72 + delay], [0, 1, 0.25], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const full = c(64, 76);
+  const sweep = c(74, 104, -40, 140);
+  const zoom = c(0, 120, 1, 1.04);
+  const img = (extra: React.CSSProperties = {}) => (
+    <Img src={staticFile('brand/logo.png')} style={{position: 'absolute', inset: 0, width: LOGO, height: LOGO, ...extra}} />
+  );
+  const circumference = 2 * Math.PI * 481;
+  const faceStyle = (dir: number): React.CSSProperties => ({
+    position: 'absolute', inset: 0, opacity: faces,
+    transform: `translateX(${dir * 70 * (1 - faces)}px)`, filter: `blur(${8 * (1 - faces)}px)`,
+  });
+  const halfText = 22 * text;
   return (
-    <AbsoluteFill style={{backgroundColor: '#000'}}>
-      <AbsoluteFill style={{opacity: paperIn * (1 - logoOpacity),
-        background: 'repeating-linear-gradient(180deg, #f3eee2 0px, #f3eee2 76px, #b9c9e3 76px, #b9c9e3 79px)'}}>
-        <div style={{position: 'absolute', left: 150, top: 0, bottom: 0, width: 4, background: '#d98b8b'}} />
-        <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', transform: 'rotate(-4deg)'}}>
-          <div style={{position: 'relative'}}>
-            <div style={{...ink, clipPath: line1 >= 100 ? 'none' : `inset(-30px ${100 - line1}% -30px -30px)`}}>Éternel</div>
-            {nib(line1, 140)}
+    <AbsoluteFill style={{backgroundColor: '#000', justifyContent: 'center', alignItems: 'center'}}>
+      <div style={{position: 'relative', width: LOGO, height: LOGO, transform: `scale(${zoom})`}}>
+        {/* Visages : chacun arrive de son côté, du flou vers le net */}
+        <div style={{position: 'absolute', inset: 0, clipPath: 'inset(0 0 38% 0)'}}>
+          <div style={{position: 'absolute', inset: 0, clipPath: 'circle(36.5% at 50% 48.2%)'}}>
+            <div style={{...faceStyle(-1), clipPath: 'inset(0 50% 0 0)'}}>{img()}</div>
+            <div style={{...faceStyle(1), clipPath: 'inset(0 0 0 50%)'}}>{img()}</div>
           </div>
-          <div style={{position: 'relative', marginTop: 10, marginLeft: 120}}>
-            <div style={{...ink, clipPath: line2 >= 100 ? 'none' : `inset(-30px ${100 - line2}% -30px -30px)`}}>Incompris</div>
-            {nib(line2, 140)}
-          </div>
-        </AbsoluteFill>
-      </AbsoluteFill>
-      <AbsoluteFill style={{opacity: logoOpacity, justifyContent: 'center', alignItems: 'center'}}>
-        <Img src={staticFile('brand/logo.png')} style={{width: 1000, height: 1000, transform: `scale(${logoScale})`}} />
-      </AbsoluteFill>
+        </div>
+        {/* Texte : s'ouvre depuis le centre */}
+        <div style={{position: 'absolute', inset: 0, opacity: text, transform: `translateY(${14 * (1 - text)}px)`,
+          clipPath: `inset(61.5% ${50 - halfText}% 21.5% ${50 - halfText}%)`}}>{img()}</div>
+        {/* Anneau doré qui se trace */}
+        <svg viewBox="0 0 1254 1254" style={{position: 'absolute', inset: 0, width: LOGO, height: LOGO, opacity: 1 - full}}>
+          <circle cx={627} cy={604.5} r={481} fill="none" stroke="#D6A24E" strokeWidth={7}
+            strokeDasharray={circumference} strokeDashoffset={circumference * (1 - ring)}
+            transform="rotate(-90 627 604.5)" strokeLinecap="round" />
+        </svg>
+        {/* Logo d'origine en fondu final : rendu identique au fichier */}
+        <div style={{position: 'absolute', inset: 0, opacity: full}}>{img()}</div>
+        {/* Étoiles qui scintillent */}
+        {[[627, 238, 0], [627, 700, 5], [627, 888, 10]].map(([x, y, d]) => (
+          <div key={y} style={{position: 'absolute', left: x * k - 60, top: y * k - 60, width: 120, height: 120,
+            borderRadius: '50%', opacity: star(d), transform: `scale(${0.6 + 0.6 * star(d)})`,
+            background: 'radial-gradient(circle, rgba(255,226,150,0.95) 0%, rgba(214,162,78,0.35) 30%, transparent 70%)'}} />
+        ))}
+        {/* Reflet de lumière qui traverse le logo */}
+        <div style={{position: 'absolute', inset: 0, clipPath: 'circle(38.6% at 50% 48.2%)', mixBlendMode: 'screen',
+          background: `linear-gradient(110deg, transparent ${sweep - 10}%, rgba(255,230,170,0.14) ${sweep}%, transparent ${sweep + 10}%)`}} />
+      </div>
     </AbsoluteFill>
   );
 };

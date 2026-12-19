@@ -49,7 +49,7 @@ DEFAULT_RATE = "-5%"
 TICKS_PER_SECOND = 10_000_000  # offsets Edge TTS en unités de 100 ns
 MP3_BITRATE = 48_000  # sortie Edge TTS : MP3 CBR 48 kbit/s mono
 TAIL_SECONDS = 1.2
-OUTRO_SECONDS = 4.6  # doit rester égal à OUTRO_SECONDS dans src/Episode.tsx
+OUTRO_SECONDS = 4.0  # doit rester égal à OUTRO_SECONDS dans src/Episode.tsx
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE / "public"
@@ -283,7 +283,7 @@ def main() -> None:
     voice_end = max(seg_times[-1]["end"], words[-1]["end"])
     end_text = ep.get("end_text", "")
     end_start = round(voice_end + 0.6, 3) if end_text else None
-    # Carton final (facultatif, 2,8 s) puis signature manuscrite + logo (4,6 s) en style cinéma
+    # Carton final (facultatif, 2,8 s) puis logo animé (4 s) en style cinéma
     outro_start = round((end_start + 2.8) if end_text else voice_end + 0.8, 3)
     if ep.get("style", "cinema") == "cinema":
         duration = outro_start + OUTRO_SECONDS
