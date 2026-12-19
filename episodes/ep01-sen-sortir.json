@@ -1,50 +1,20 @@
 {
-“vitesse”: “-4%”,
-“titre”: “Eternel Incompris - S’en sortir”,
-“voix”: “narrateur_unique”,
-“segments”: [
-{
-“n”: 1,
-“texte”: “On voulait tous s’en sortir. Mais personne ne nous avait prévenus du prix à payer.”,
-“mots_cles_visuels”: [“young man silhouette”, “dark urban corridor”, “cinematic back view”]
-},
-{
-“n”: 2,
-“texte”: “Certains ont plongé dans le grand bassin, nagé avec les requins, pris de l’argent sale en espérant des lendemains propres.”,
-“mots_cles_visuels”: [“shark underwater silhouette”, “city night reflection”, “anonymous man shadow”]
-},
-{
-“n”: 3,
-“texte”: “D’autres ont choisi les gros bouquins et le chemin le plus long, en espérant vivre leurs rêves éveillés.”,
-“mots_cles_visuels”: [“student studying alone”, “books late night”, “empty library cinematic”]
-},
-{
-“n”: 4,
-“texte”: “Deux routes différentes. Le même objectif : ne plus voir nos parents se fatiguer pour survivre.”,
-“mots_cles_visuels”: [“tired working hands”, “parents at kitchen table”, “factory worker hands”]
-},
-{
-“n”: 5,
-“texte”: “Là d’où je viens, demain reste incertain. Alors on tente avec ce qu’on a, avant que la vie choisisse pour nous.”,
-“mots_cles_visuels”: [“police lights reflection”, “apartment window night”, “urban street rain”]
-},
-{
-“n”: 6,
-“texte”: “On n’a pas choisi l’endroit. Mais on a appris à marcher droit, même sur un sol glissant.”,
-“mots_cles_visuels”: [“walking shoes close up”, “wet pavement night”, “anonymous man walking”]
-},
-{
-“n”: 7,
-“texte”: “Un pied dehors, l’autre encore dedans, je voulais seulement briller à ma manière. Mais plus j’avançais, moins je savais qui j’étais.”,
-“mots_cles_visuels”: [“man window reflection”, “door half open”, “split light silhouette”]
-},
-{
-“n”: 8,
-“texte”: “Est-ce qu’on voulait vraiment s’en sortir… ou juste rentrer dans un monde qui n’a jamais voulu de nous ?”,
-“mots_cles_visuels”: [“closed office door”, “man facing city lights”, “blurred silhouette glass”]
-}
-],
-“question_finale”: “Est-ce qu’on voulait vraiment s’en sortir… ou juste rentrer dans un monde qui n’a jamais voulu de nous ?”,
-“tension_exploree”: “Prologue — réussir sans perdre son identité”,
-“resume_pour_prochain_episode”: “Le narrateur a présenté les deux chemins empruntés pour s’en sortir : l’argent rapide et les études. L’épisode suivant confrontera concrètement son parcours long et incertain à la réussite immédiate de son meilleur ami.”
+  "titre": "Éternel Incompris — Épisode 1 : S'en sortir",
+  "segments": [
+    {"n": 1, "texte": "Certains ont plongé dans le grand bassin,\nnagé avec les requins,\npris de l’argent sale en espérant des lendemains propres.", "mots_cles_visuels": ["shark swimming deep blue water", "cash money counting hands dark"]},
+    {"n": 2, "texte": "D’autres ont pris un long chemin,\nplus proche des gros bouquins,\nen espérant vivre leurs rêves éveillés.", "mots_cles_visuels": ["student studying books night lamp", "empty library aisle"]},
+    {"n": 3, "texte": "Chacun ses choix.\nMais le même objectif :\ns’en sortir.", "mots_cles_visuels": ["crossroads road aerial", "young man walking away city"]},
+    {"n": 4, "texte": "Là d’où je viens,\non remet rien à demain.\nParce que demain,\nchez nous, c’est incertain.", "mots_cles_visuels": ["housing project buildings dusk", "window night apartment lights"]},
+    {"n": 5, "texte": "Entre les cris, les gyrophares,\nun jeune de cité peut à peine se permettre de rêver.", "mots_cles_visuels": ["police lights night street", "teenager looking at sky"]},
+    {"n": 6, "texte": "Grandir dans des bâtiments délabrés,\nà voir papa, maman se fatiguer.", "mots_cles_visuels": ["old apartment building facade", "tired worker hands"]},
+    {"n": 7, "texte": "On a tenté.\nAvec ce qu’on avait.\nLa vie nous a mis des coups,\nsans même qu’on échoue.", "mots_cles_visuels": ["boxing punching bag gym dark", "man sitting alone stairs"]},
+    {"n": 8, "texte": "C’est seuls contre tous\nqu’on a appris à marcher droit,\nmême quand le sol était glissant.", "mots_cles_visuels": ["walking feet wet street night", "man walking rain city"]},
+    {"n": 9, "texte": "On n’a pas choisi l’endroit.\nMais on a appris à survivre,\nun pied à l’extérieur,\nl’autre encore dedans.", "mots_cles_visuels": ["door half open light", "man standing doorway silhouette"]},
+    {"n": 10, "texte": "Je suis qu’un jeune de cité\nqui veut briller à sa manière.\nMais dis-moi…", "mots_cles_visuels": ["city lights night skyline", "young man looking at city"]},
+    {"n": 11, "texte": "Est-ce qu’en courant après ce qu’on n’a jamais eu,\non finit pas par perdre ce qu’on est vraiment ?", "mots_cles_visuels": ["man running night street", "mirror reflection man"]},
+    {"n": 12, "texte": "Et si, à force de vouloir fuir d’où on vient…\non finissait par ne plus savoir qui on est ?", "mots_cles_visuels": ["train window looking out", "blurred silhouette glass"]},
+    {"n": 13, "texte": "Et si on gagnait tout ce qu’on voulait…\nmais qu’on perdait tout ce qu’on valait ?", "mots_cles_visuels": ["luxury car night alone", "man alone empty room"]},
+    {"n": 14, "texte": "Est-ce qu’on voulait vraiment s’en sortir…\nou juste rentrer dans un monde\nqui n’a jamais voulu de nous ?", "mots_cles_visuels": ["closed door office building", "man facing city lights night"]}
+  ],
+  "texte_final": "Être incompris… ce n’est pas être perdu."
 }

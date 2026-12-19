@@ -34,7 +34,8 @@ def _decrypt_ref(dest: Path) -> None:
 
 def _chunks(text: str) -> list[str]:
     """Une génération par phrase : pauses maîtrisées entre phrases, voix plus stable."""
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text) if s.strip()]
+    # Une génération par ligne (retour à la ligne) ou par phrase : une pause après chacune
+    sentences = [s.strip() for s in re.split(r"\n+|(?<=[.!?…])\s+", text) if s.strip()]
     if all(len(s) <= MAX_CHARS for s in sentences):
         return sentences
     sentences = re.split(r"(?<=[.!?…])\s+", text)
