@@ -1,7 +1,22 @@
 {
-  "titre": "Test voix clonée 5",
+  "titre": "Test style cinéma",
   "segments": [
-    {"n": 1, "texte": "On voulait tous s’en sortir. Mais personne ne nous avait prévenus du prix à payer.", "mots_cles_visuels": ["young man silhouette window", "dark urban corridor"]},
-    {"n": 2, "texte": "Certains ont plongé dans le grand bassin, nagé avec les requins, pris de l’argent sale en espérant des lendemains propres.", "mots_cles_visuels": ["shark underwater", "city night reflection water"]}
-  ]
+    {
+      "n": 1,
+      "texte": "On voulait tous s’en sortir. Mais personne ne nous avait prévenus du prix à payer.",
+      "mots_cles_visuels": [
+        "young man silhouette window",
+        "dark urban corridor"
+      ]
+    },
+    {
+      "n": 2,
+      "texte": "Certains ont plongé dans le grand bassin, nagé avec les requins, pris de l’argent sale en espérant des lendemains propres.",
+      "mots_cles_visuels": [
+        "shark underwater",
+        "city night reflection water"
+      ]
+    }
+  ],
+  "texte_final": "Les paroles ne sont pas toujours écoutées… Les actes, eux, sont souvent imités."
 }

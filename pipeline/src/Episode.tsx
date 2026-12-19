@@ -21,12 +21,18 @@ export type EpisodeProps = {
   images: string[];
   scenes?: Scene[];
   segments?: {start: number; end: number}[];
+  style?: 'cinema' | 'karaoke';
+  endText?: string;
+  endStart?: number;
 };
 export type Scene = {src: string; start: number; end: number; kind?: 'video' | 'image'};
 
 const FONT = 'Montserrat';
 loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-800-normal.woff2'), weight: '800'});
 loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-600-normal.woff2'), weight: '600'});
+const SERIF = 'Cormorant Garamond';
+loadFont({family: SERIF, url: staticFile('fonts/cormorant-garamond-latin-600-normal.woff2'), weight: '600'});
+loadFont({family: SERIF, url: staticFile('fonts/cormorant-garamond-latin-600-italic.woff2'), weight: '600', style: 'italic'});
 
 const GOLD = '#F5B942';
 const MAX_WORDS_PER_PAGE = 3;
@@ -105,7 +111,7 @@ const AnimatedBackdrop: React.FC<{segments: {start: number; end: number}[]}> = (
   );
 };
 
-const Background: React.FC<{images: string[]; scenes: Scene[]; segments: {start: number; end: number}[]}> = ({images, scenes, segments}) => {
+const Background: React.FC<{images: string[]; scenes: Scene[]; segments: {start: number; end: number}[]; dim: number; slow: boolean}> = ({images, scenes, segments, dim, slow}) => {
   const frame = useCurrentFrame();
   const {durationInFrames, fps} = useVideoConfig();
   const fade = 15;
@@ -119,14 +125,14 @@ const Background: React.FC<{images: string[]; scenes: Scene[]; segments: {start:
           return (
             <Sequence key={sc.src} from={from} durationInFrames={len}>
               {sc.kind === 'video' ? (
-                <Clip src={sc.src} len={len} fade={i === 0 ? 1 : fade} />
+                <Clip src={sc.src} len={len} fade={i === 0 ? 1 : fade} zoom={slow ? 1.04 : 1.08} />
               ) : (
                 <KenBurns src={sc.src} len={len} fade={i === 0 ? 1 : fade} zoomIn={i % 2 === 0} />
               )}
             </Sequence>
           );
         })}
-        <AbsoluteFill style={{backgroundColor: 'rgba(0,0,0,0.5)'}} />
+        <AbsoluteFill style={{backgroundColor: `rgba(0,0,0,${dim})`}} />
       </AbsoluteFill>
     );
   }
@@ -165,9 +171,9 @@ const Background: React.FC<{images: string[]; scenes: Scene[]; segments: {start:
   );
 };
 
-const Clip: React.FC<{src: string; len: number; fade: number}> = ({src, len, fade}) => {
+const Clip: React.FC<{src: string; len: number; fade: number; zoom: number}> = ({src, len, fade, zoom}) => {
   const f = useCurrentFrame();
-  const scale = interpolate(f, [0, len], [1.0, 1.08]);
+  const scale = interpolate(f, [0, len], [1.0, zoom]);
   const opacity = interpolate(f, [0, fade], [0, 1], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{opacity, transform: `scale(${scale})`}}>
@@ -223,6 +229,78 @@ const Captions: React.FC<{words: Word[]; totalSec: number}> = ({words, totalSec}
   );
 };
 
+
+// ---------- Style « cinéma » (narration posée, sous-titres discrets, carton final) ----------
+
+type Line = {text: string; start: number; end: number};
+
+// Une ligne = une phrase parlée : coupure sur les pauses de la voix, 8 mots max.
+const buildLines = (words: Word[]): Line[] => {
+  const lines: Line[] = [];
+  let cur: Word[] = [];
+  const flush = (nextStart?: number) => {
+    if (!cur.length) return;
+    const last = cur[cur.length - 1];
+    const end = nextStart !== undefined ? Math.min(nextStart, last.end + 0.7) : last.end + 0.7;
+    lines.push({text: cur.map((w) => w.text).join(' '), start: cur[0].start, end});
+    cur = [];
+  };
+  words.forEach((w, i) => {
+    const prev = words[i - 1];
+    if (cur.length && (cur.length >= 8 || (prev && w.start - prev.end > 0.25))) flush(w.start);
+    cur.push(w);
+  });
+  flush();
+  return lines;
+};
+
+const CinemaCaptions: React.FC<{words: Word[]}> = ({words}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const t = frame / fps;
+  const line = buildLines(words).find((l) => t >= l.start && t < l.end);
+  if (!line) return null;
+  const opacity = Math.min(
+    interpolate(t, [line.start, line.start + 0.18], [0, 1], {extrapolateRight: 'clamp'}),
+    interpolate(t, [line.end - 0.18, line.end], [1, 0], {extrapolateLeft: 'clamp'}),
+  );
+  return (
+    <AbsoluteFill style={{alignItems: 'center', padding: '1180px 90px 0'}}>
+      <div style={{fontFamily: SERIF, fontWeight: 600, fontSize: 62, lineHeight: 1.2, color: '#F3E7C9', textAlign: 'center',
+        opacity, textShadow: '0 2px 10px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9)'}}>
+        {line.text}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const EndCard: React.FC<{text: string}> = ({text}) => {
+  const frame = useCurrentFrame();
+  const bg = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
+  const parts = text.split(/(?<=[.!?…])\s+/).filter(Boolean);
+  return (
+    <AbsoluteFill style={{backgroundColor: `rgba(0,0,0,${bg})`, justifyContent: 'center', alignItems: 'center', padding: '0 110px'}}>
+      {parts.map((p, i) => {
+        const o = interpolate(frame, [12 + i * 22, 30 + i * 22], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+        return (
+          <div key={i} style={{fontFamily: FONT, fontWeight: 600, fontStyle: 'italic', fontSize: 50, lineHeight: 1.3, color: 'white',
+            textAlign: 'center', opacity: o, marginTop: i ? 46 : 0}}>
+            {p}
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+const Grade: React.FC<{children: React.ReactNode}> = ({children}) => (
+  <AbsoluteFill style={{filter: 'saturate(0.78) contrast(1.06) brightness(0.96)'}}>
+    {children}
+    <AbsoluteFill style={{background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)'}} />
+    <AbsoluteFill style={{background: 'linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.45) 100%)'}} />
+  </AbsoluteFill>
+);
+
 const Header: React.FC<{title: string}> = ({title}) => (
   <AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: FONT}}>
     <div style={{fontWeight: 800, fontSize: 34, letterSpacing: 10, color: GOLD}}>ÉTERNEL INCOMPRIS</div>
@@ -242,12 +320,33 @@ const ProgressBar: React.FC = () => {
   );
 };
 
-export const Episode: React.FC<EpisodeProps> = ({title, words, durationSec, images, scenes = [], segments = []}) => (
-  <AbsoluteFill style={{backgroundColor: '#000'}}>
-    <Background images={images} scenes={scenes} segments={segments} />
-    <Header title={title} />
-    <Captions words={words} totalSec={durationSec} />
-    <ProgressBar />
-    <Audio src={staticFile('voice.mp3')} />
-  </AbsoluteFill>
-);
+export const Episode: React.FC<EpisodeProps> = ({
+  title, words, durationSec, images, scenes = [], segments = [], style = 'cinema', endText, endStart,
+}) => {
+  const {fps} = useVideoConfig();
+  if (style === 'karaoke') {
+    return (
+      <AbsoluteFill style={{backgroundColor: '#000'}}>
+        <Background images={images} scenes={scenes} segments={segments} dim={0.5} slow={false} />
+        <Header title={title} />
+        <Captions words={words} totalSec={durationSec} />
+        <ProgressBar />
+        <Audio src={staticFile('voice.mp3')} />
+      </AbsoluteFill>
+    );
+  }
+  return (
+    <AbsoluteFill style={{backgroundColor: '#000'}}>
+      <Grade>
+        <Background images={images} scenes={scenes} segments={segments} dim={0.15} slow />
+      </Grade>
+      <CinemaCaptions words={words} />
+      {endText && endStart !== undefined ? (
+        <Sequence from={Math.round(endStart * fps)}>
+          <EndCard text={endText} />
+        </Sequence>
+      ) : null}
+      <Audio src={staticFile('voice.mp3')} />
+    </AbsoluteFill>
+  );
+};

@@ -79,7 +79,7 @@ def parse_txt(path: Path) -> dict:
     if not text:
         sys.exit(f"Fichier vide : {path}")
     return {"title": title, "voice": voice, "rate": rate,
-            "segments": [{"text": text, "keywords": []}]}
+            "segments": [{"text": text, "keywords": []}], "end_text": "", "style": "cinema"}
 
 
 def parse_json(path: Path) -> dict:
@@ -100,7 +100,14 @@ def parse_json(path: Path) -> dict:
     rate = str(data.get("vitesse") or DEFAULT_RATE)
     if rate[0] not in "+-":
         rate = f"+{rate}"
-    return {"title": data.get("titre") or path.stem, "voice": voice, "rate": rate, "segments": segments}
+    end_text = str(data.get("texte_final") or "").strip()
+    if not end_text:
+        q = str(data.get("question_finale") or "").strip()
+        if q and q != segments[-1]["text"]:
+            end_text = q
+    style = "karaoke" if str(data.get("style", "")).lower() == "karaoke" else "cinema"
+    return {"title": data.get("titre") or path.stem, "voice": voice, "rate": rate, "segments": segments,
+            "end_text": end_text, "style": style}
 
 
 # ---------- Voix ----------
@@ -234,7 +241,8 @@ def pexels_scenes(segments: list[dict], seg_times: list[dict]) -> list[dict]:
     IMAGES.mkdir(parents=True, exist_ok=True)
     jobs = []
     for i, (seg, t) in enumerate(zip(segments, seg_times), start=1):
-        kws = seg["keywords"][:3] or [""]
+        seg_len = t["end"] - t["start"]
+        kws = seg["keywords"][: (1 if seg_len < 7 else 2)] or [""]
         part = (t["end"] - t["start"]) / len(kws)
         for j, kw in enumerate(kws):
             jobs.append({"i": i, "j": j, "kw": kw,
@@ -271,7 +279,10 @@ def main() -> None:
         words, seg_times = asyncio.run(synthesize(ep))
     if not words:
         sys.exit("Edge TTS n'a renvoyé aucun mot : vérifie le nom de la voix.")
-    duration = max(seg_times[-1]["end"], words[-1]["end"]) + TAIL_SECONDS
+    voice_end = max(seg_times[-1]["end"], words[-1]["end"])
+    end_text = ep.get("end_text", "")
+    end_start = round(voice_end + 0.6, 3) if end_text else None
+    duration = voice_end + (5.0 if end_text else TAIL_SECONDS)
 
     print(f"  ⏱ voix : {time.time() - t0:.0f} s", flush=True)
     t1 = time.time()
@@ -284,7 +295,8 @@ def main() -> None:
         scenes[-1]["end"] = round(duration, 3)
 
     props = {"title": ep["title"], "words": words, "durationSec": round(duration, 3),
-             "images": images, "scenes": scenes, "segments": seg_times}
+             "images": images, "scenes": scenes, "segments": seg_times,
+             "style": ep.get("style", "cinema"), "endText": end_text, "endStart": end_start}
     (PUBLIC / "episode.json").write_text(json.dumps(props, ensure_ascii=False, indent=1), encoding="utf-8")
     visuals = f"{len(images)} images déposées" if images else (f"{sum(x['kind'] == 'video' for x in scenes)} clips vidéo + {sum(x['kind'] == 'image' for x in scenes)} photos Pexels" if scenes else "fond animé")
     print(f"OK : « {ep['title']} » — {len(ep['segments'])} segments, {len(words)} mots, "

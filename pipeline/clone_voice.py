@@ -15,7 +15,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENCRYPTED_REF = HERE / "voice" / "ref.wav.enc"
-GAP_SECONDS = 0.3  # silence entre deux segments
+GAP_SECONDS = 1.0  # silence entre deux segments
+SENTENCE_GAP = 0.6  # silence entre deux phrases (narration posée)
 MAX_CHARS = 260  # Chatterbox est plus stable sur des phrases courtes
 
 
@@ -32,9 +33,10 @@ def _decrypt_ref(dest: Path) -> None:
 
 
 def _chunks(text: str) -> list[str]:
-    """Découpe un segment trop long en phrases (Chatterbox dérive sur les textes longs)."""
-    if len(text) <= MAX_CHARS:
-        return [text]
+    """Une génération par phrase : pauses maîtrisées entre phrases, voix plus stable."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text) if s.strip()]
+    if all(len(s) <= MAX_CHARS for s in sentences):
+        return sentences
     sentences = re.split(r"(?<=[.!?…])\s+", text)
     out, cur = [], ""
     for s in sentences:
@@ -110,14 +112,17 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
     whisper = WhisperModel("small", device="cpu", compute_type="int8")
 
     sr = tts.sr
-    silence = torch.zeros(1, int(GAP_SECONDS * sr))
+    seg_gap = torch.zeros(1, int(GAP_SECONDS * sr))
+    sent_gap = torch.zeros(1, int(SENTENCE_GAP * sr))
     pieces, words, seg_times = [], [], []
     t = 0.0
     for i, seg in enumerate(segments, start=1):
         seg_start = t
-        for chunk in _chunks(seg["text"]):
+        chunks = _chunks(seg["text"])
+        for c_idx, chunk in enumerate(chunks):
+            # cfg_weight bas = débit plus lent et posé ; exaggeration modérée = ton calme
             wav = tts.generate(chunk, language_id="fr", audio_prompt_path=str(ref),
-                               exaggeration=0.5, cfg_weight=0.5)
+                               exaggeration=0.45, cfg_weight=0.3)
             part = tmp / f"part{len(pieces):03d}.wav"
             ta.save(str(part), wav, sr)
             dur = wav.shape[-1] / sr
@@ -127,8 +132,9 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
             heard = [{"text": w.word.strip(), "start": w.start, "end": w.end}
                      for s in segs for w in (s.words or [])]
             words += _align(_display_words(chunk), heard, t, t + dur)
-            pieces += [wav, silence]
-            t += dur + GAP_SECONDS
+            gap = sent_gap if c_idx < len(chunks) - 1 else seg_gap
+            pieces += [wav, gap]
+            t += dur + gap.shape[-1] / sr
         seg_times.append({"start": round(seg_start, 3), "end": round(t, 3)})
         print(f"  Segment {i}/{len(segments)} : {t - seg_start:.1f} s", flush=True)
 
