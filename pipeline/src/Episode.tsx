@@ -24,12 +24,17 @@ export type EpisodeProps = {
   style?: 'cinema' | 'karaoke';
   endText?: string;
   endStart?: number;
+  outroStart?: number;
 };
+
+export const OUTRO_SECONDS = 4.6;
 export type Scene = {src: string; start: number; end: number; kind?: 'video' | 'image'};
 
 const FONT = 'Montserrat';
 loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-800-normal.woff2'), weight: '800'});
 loadFont({family: FONT, url: staticFile('fonts/montserrat-latin-600-normal.woff2'), weight: '600'});
+const HAND = 'Caveat';
+loadFont({family: HAND, url: staticFile('fonts/caveat-latin-700-normal.woff2'), weight: '700'});
 const SERIF = 'Cormorant Garamond';
 loadFont({family: SERIF, url: staticFile('fonts/cormorant-garamond-latin-600-normal.woff2'), weight: '600'});
 loadFont({family: SERIF, url: staticFile('fonts/cormorant-garamond-latin-600-italic.woff2'), weight: '600', style: 'italic'});
@@ -301,6 +306,47 @@ const Grade: React.FC<{children: React.ReactNode}> = ({children}) => (
   </AbsoluteFill>
 );
 
+
+// ---------- Signature de fin : « Éternel Incompris » écrit à la main, puis le logo ----------
+const Outro: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const writeStart = 8, writeEnd = Math.round(1.9 * fps);
+  const logoIn = Math.round(2.7 * fps);
+  const progress = interpolate(frame, [writeStart, writeEnd], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const eased = 1 - Math.pow(1 - progress, 1.6);
+  const paperIn = interpolate(frame, [0, 8], [0, 1], {extrapolateRight: 'clamp'});
+  const logoOpacity = interpolate(frame, [logoIn, logoIn + 14], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const logoScale = interpolate(frame, [logoIn, logoIn + 2 * fps], [1.0, 1.05], {extrapolateLeft: 'clamp'});
+  const reveal = (from: number, to: number) => interpolate(eased, [from, to], [0, 100], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const line1 = reveal(0, 0.48), line2 = reveal(0.52, 1);
+  const nib = (pct: number, top: number) => (pct > 0 && pct < 100 ? (
+    <div style={{position: 'absolute', left: `calc(${pct}% - 6px)`, top, width: 12, height: 12, borderRadius: 6, background: '#1d2a6b', opacity: 0.8}} />
+  ) : null);
+  const ink: React.CSSProperties = {fontFamily: HAND, fontWeight: 700, fontSize: 190, color: '#1d2a6b', lineHeight: 1, whiteSpace: 'nowrap', paddingRight: 30};
+  return (
+    <AbsoluteFill style={{backgroundColor: '#000'}}>
+      <AbsoluteFill style={{opacity: paperIn * (1 - logoOpacity),
+        background: 'repeating-linear-gradient(180deg, #f3eee2 0px, #f3eee2 76px, #b9c9e3 76px, #b9c9e3 79px)'}}>
+        <div style={{position: 'absolute', left: 150, top: 0, bottom: 0, width: 4, background: '#d98b8b'}} />
+        <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', transform: 'rotate(-4deg)'}}>
+          <div style={{position: 'relative'}}>
+            <div style={{...ink, clipPath: line1 >= 100 ? 'none' : `inset(-30px ${100 - line1}% -30px -30px)`}}>Éternel</div>
+            {nib(line1, 140)}
+          </div>
+          <div style={{position: 'relative', marginTop: 10, marginLeft: 120}}>
+            <div style={{...ink, clipPath: line2 >= 100 ? 'none' : `inset(-30px ${100 - line2}% -30px -30px)`}}>Incompris</div>
+            {nib(line2, 140)}
+          </div>
+        </AbsoluteFill>
+      </AbsoluteFill>
+      <AbsoluteFill style={{opacity: logoOpacity, justifyContent: 'center', alignItems: 'center'}}>
+        <Img src={staticFile('brand/logo.png')} style={{width: 1000, height: 1000, transform: `scale(${logoScale})`}} />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
 const Header: React.FC<{title: string}> = ({title}) => (
   <AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: FONT}}>
     <div style={{fontWeight: 800, fontSize: 34, letterSpacing: 10, color: GOLD}}>ÉTERNEL INCOMPRIS</div>
@@ -321,7 +367,7 @@ const ProgressBar: React.FC = () => {
 };
 
 export const Episode: React.FC<EpisodeProps> = ({
-  title, words, durationSec, images, scenes = [], segments = [], style = 'cinema', endText, endStart,
+  title, words, durationSec, images, scenes = [], segments = [], style = 'cinema', endText, endStart, outroStart,
 }) => {
   const {fps} = useVideoConfig();
   if (style === 'karaoke') {
@@ -344,6 +390,11 @@ export const Episode: React.FC<EpisodeProps> = ({
       {endText && endStart !== undefined ? (
         <Sequence from={Math.round(endStart * fps)}>
           <EndCard text={endText} />
+        </Sequence>
+      ) : null}
+      {outroStart !== undefined ? (
+        <Sequence from={Math.round(outroStart * fps)}>
+          <Outro />
         </Sequence>
       ) : null}
       <Audio src={staticFile('voice.mp3')} />
