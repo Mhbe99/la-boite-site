@@ -97,6 +97,34 @@ def _align(script_words: list[str], heard: list[dict], offset: float, seg_end: f
             for w, t in zip(script_words, times)]
 
 
+def _clean_piece(wav, sr: int, heard: list[dict]):
+    """Supprime les bruits parasites en début/fin de phrase (souffles, artefacts) et adoucit les raccords.
+
+    Coupe tout ce qui précède le premier mot et suit le dernier mot entendu par Whisper,
+    puis applique un fondu d'entrée (15 ms) et de sortie (60 ms) pour éviter les clics.
+    Renvoie l'audio nettoyé et le décalage appliqué au début (en secondes).
+    """
+    import torch
+    n = wav.shape[-1]
+    if heard:
+        start = max(0, int((heard[0]["start"] - 0.08) * sr))
+        end = min(n, int((heard[-1]["end"] + 0.22) * sr))
+        if end - start > int(0.3 * sr):
+            wav = wav[..., start:end]
+        else:
+            start = 0
+    else:
+        start = 0
+    m = wav.shape[-1]
+    fin, fout = min(int(0.015 * sr), m // 4), min(int(0.06 * sr), m // 4)
+    env = torch.ones(m)
+    if fin > 0:
+        env[:fin] = torch.linspace(0.0, 1.0, fin)
+    if fout > 0:
+        env[-fout:] = torch.linspace(1.0, 0.0, fout)
+    return wav * env, start / sr
+
+
 def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[dict]]:
     import torch
     import torchaudio as ta
@@ -126,14 +154,14 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
         for c_idx, chunk in enumerate(chunks):
             # Réglages validés à l écoute (fidélité au timbre) ; le rythme posé vient des silences insérés
             wav = tts.generate(chunk, language_id="fr", exaggeration=0.5, cfg_weight=0.5)
-            part = tmp / f"part{len(pieces):03d}.wav"
-            ta.save(str(part), wav, sr)
-            dur = wav.shape[-1] / sr
             # Audio passé en mémoire (16 kHz mono float32) : évite le décodage via PyAV
             audio16 = ta.functional.resample(wav, sr, 16000).squeeze(0).numpy().astype("float32")
             segs, _ = whisper.transcribe(audio16, language="fr", word_timestamps=True)
             heard = [{"text": w.word.strip(), "start": w.start, "end": w.end}
                      for s in segs for w in (s.words or [])]
+            wav, shift = _clean_piece(wav, sr, heard)
+            heard = [{**h, "start": max(0.0, h["start"] - shift), "end": max(0.0, h["end"] - shift)} for h in heard]
+            dur = wav.shape[-1] / sr
             words += _align(_display_words(chunk), heard, t, t + dur)
             gap = sent_gap if c_idx < len(chunks) - 1 else seg_gap
             pieces += [wav, gap]
