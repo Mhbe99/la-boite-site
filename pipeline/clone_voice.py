@@ -120,9 +120,9 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
         seg_start = t
         chunks = _chunks(seg["text"])
         for c_idx, chunk in enumerate(chunks):
-            # cfg_weight bas = débit plus lent et posé ; exaggeration modérée = ton calme
+            # Réglages validés à l écoute (fidélité au timbre) ; le rythme posé vient des silences insérés
             wav = tts.generate(chunk, language_id="fr", audio_prompt_path=str(ref),
-                               exaggeration=0.45, cfg_weight=0.3)
+                               exaggeration=0.5, cfg_weight=0.5)
             part = tmp / f"part{len(pieces):03d}.wav"
             ta.save(str(part), wav, sr)
             dur = wav.shape[-1] / sr
