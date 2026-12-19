@@ -1,0 +1,12 @@
+{
+  "titre": "Éternel Incompris — Épisode 1 : S'en sortir",
+  "statut": "validé par Mh le 19/12/2026",
+  "segments": [
+    {"n": 1, "texte": "Certains ont plongé dans le grand bassin,\nnagé avec les requins,\npris de l’argent sale en rêvant de lendemains propres.", "mots_cles_visuels": ["shark swimming deep blue water", "cash money counting hands dark"]},
+    {"n": 2, "texte": "D’autres ont pris le long chemin,\nle nez dans les gros bouquins,\npour vivre un jour leurs rêves éveillés.", "mots_cles_visuels": ["student studying books night lamp", "empty library aisle"]},
+    {"n": 3, "texte": "Deux routes, deux destins.\nUn seul refrain :\ns’en sortir.", "mots_cles_visuels": ["road splitting in two aerial"]},
+    {"n": 4, "texte": "Mais dis-moi…", "mots_cles_visuels": ["man silhouette window rain night"]},
+    {"n": 5, "texte": "Est-ce qu’on voulait vraiment s’en sortir…\nou juste rentrer dans un monde\nqui n’a jamais voulu de nous ?", "mots_cles_visuels": ["man facing city lights night", "closed glass door office building"]}
+  ],
+  "texte_final": "Et toi, t’en penses quoi ?"
+}
