@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import unicodedata
 from pathlib import Path
 
@@ -112,18 +113,19 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
     print("  Chargement de faster-whisper small…", flush=True)
     whisper = WhisperModel("small", device="cpu", compute_type="int8")
 
+    tts.prepare_conditionals(str(ref), exaggeration=0.5)  # analyse de ta voix : une seule fois
     sr = tts.sr
     seg_gap = torch.zeros(1, int(GAP_SECONDS * sr))
     sent_gap = torch.zeros(1, int(SENTENCE_GAP * sr))
     pieces, words, seg_times = [], [], []
+    t_start = time.time()
     t = 0.0
     for i, seg in enumerate(segments, start=1):
         seg_start = t
         chunks = _chunks(seg["text"])
         for c_idx, chunk in enumerate(chunks):
             # Réglages validés à l écoute (fidélité au timbre) ; le rythme posé vient des silences insérés
-            wav = tts.generate(chunk, language_id="fr", audio_prompt_path=str(ref),
-                               exaggeration=0.5, cfg_weight=0.5)
+            wav = tts.generate(chunk, language_id="fr", exaggeration=0.5, cfg_weight=0.5)
             part = tmp / f"part{len(pieces):03d}.wav"
             ta.save(str(part), wav, sr)
             dur = wav.shape[-1] / sr
@@ -137,7 +139,7 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
             pieces += [wav, gap]
             t += dur + gap.shape[-1] / sr
         seg_times.append({"start": round(seg_start, 3), "end": round(t, 3)})
-        print(f"  Segment {i}/{len(segments)} : {t - seg_start:.1f} s", flush=True)
+        print(f"  Segment {i}/{len(segments)} : {t - seg_start:.1f} s ({time.time() - t_start:.0f} s écoulées)", flush=True)
 
     full = tmp / "voice.wav"
     ta.save(str(full), torch.cat(pieces, dim=-1), sr)
