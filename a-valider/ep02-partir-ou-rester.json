@@ -1,0 +1,12 @@
+{
+  "titre": "Éternel Incompris — Épisode 2 : Partir ou rester",
+  "statut": "validé par Mh le 20/12/2026",
+  "segments": [
+    {"n": 1, "texte": "Certains ont pris leur envol,\nloin des halls et des sirènes,\nappris d’autres codes, d’autres paroles,\npour que plus personne ne sache d’où ils viennent.", "mots_cles_visuels": ["bird flying over city buildings", "young man train window leaving city"]},
+    {"n": 2, "texte": "D’autres ont gardé les pieds sur le bitume,\nles mêmes potes, les mêmes rues,\nparce que partir, c’est laisser derrière\nceux qui t’ont porté quand t’étais perdu.", "mots_cles_visuels": ["sneakers walking asphalt street", "group of friends from behind street night"]},
+    {"n": 3, "texte": "Les uns s’en vont, les autres tiennent.\nMais tous gardent le quartier dans les veines.", "mots_cles_visuels": ["housing project buildings dusk", "hand close up veins light"]},
+    {"n": 4, "texte": "Mais dis-moi…", "mots_cles_visuels": ["man silhouette window rain night"]},
+    {"n": 5, "texte": "Et si à force de vouloir fuir d’où on vient…\non finissait par ne plus savoir qui on est ?", "mots_cles_visuels": ["mirror reflection man dark", "man looking back street night"]}
+  ],
+  "texte_final": "Et toi, t’en penses quoi ?"
+}
