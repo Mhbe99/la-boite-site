@@ -1,0 +1,12 @@
+{
+  "titre": "Éternel Incompris — Épisode 4 : Le manque",
+  "statut": "validé par Mh le 20/12/2026",
+  "segments": [
+    {"n": 1, "texte": "Certains ont grandi avec des fins de mois qui sonnaient creux,\nalors aujourd’hui ils courent sans s’asseoir,\ncomme si le manque courait derrière eux.", "mots_cles_visuels": ["empty fridge kitchen night", "man running alone street night"]},
+    {"n": 2, "texte": "D’autres ont fait la paix avec leurs manques,\nappris à aimer le peu,\nla chaleur d’un repas partagé,\nun rire que l’argent sait pas acheter.\nUne enfance que la galère leur a arrachée.", "mots_cles_visuels": ["family dinner table warm light", "child alone window rain"]},
+    {"n": 3, "texte": "Les uns le fuient, les autres l’ont dompté.\nMais tous savent ce que c’est d’avoir manqué.", "mots_cles_visuels": ["young man sitting stairs building"]},
+    {"n": 4, "texte": "Mais dis-moi…", "mots_cles_visuels": ["man silhouette window rain night"]},
+    {"n": 5, "texte": "Est-ce qu’en courant après ce qu’on n’a jamais eu,\non finit pas par perdre ce qu’on est vraiment ?", "mots_cles_visuels": ["man running night city lights", "mirror reflection man dark"]}
+  ],
+  "texte_final": "Et toi, t’en penses quoi ?"
+}
