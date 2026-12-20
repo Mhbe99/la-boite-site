@@ -97,6 +97,21 @@ def _align(script_words: list[str], heard: list[dict], offset: float, seg_end: f
             for w, t in zip(script_words, times)]
 
 
+DOUBLE_FILTER = ("[0:a]asplit=2[a][b];[b]asetrate={sr}*0.97,aresample={sr},atempo=1.0309,"
+                 "adelay=22,volume=0.6[d];[a][d]amix=inputs=2:normalize=0,alimiter=limit=0.95")
+
+
+def _double_voice(wav, sr: int, tmp: Path):
+    """Voix doublée : 2e prise légèrement plus grave (-0,5 ton) et décalée de 22 ms, mixée dessous."""
+    import torchaudio as ta
+    src, dst = tmp / "dbl_in.wav", tmp / "dbl_out.wav"
+    ta.save(str(src), wav, sr)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-filter_complex",
+                    DOUBLE_FILTER.format(sr=sr), "-ar", str(sr), "-ac", "1", str(dst)], check=True)
+    out, _ = ta.load(str(dst))
+    return out[..., : wav.shape[-1]]
+
+
 def _clean_piece(wav, sr: int, heard: list[dict]):
     """Supprime les bruits parasites en début/fin de phrase (souffles, artefacts) et adoucit les raccords.
 
@@ -148,18 +163,25 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
     pieces, words, seg_times = [], [], []
     t_start = time.time()
     t = 0.0
+    question_mode = False  # activé à partir du segment « Mais dis-moi… »
     for i, seg in enumerate(segments, start=1):
         seg_start = t
+        if seg["text"].lower().lstrip().startswith("mais dis-moi"):
+            question_mode = True
         chunks = _chunks(seg["text"])
         for c_idx, chunk in enumerate(chunks):
             # Réglages validés à l écoute (fidélité au timbre) ; le rythme posé vient des silences insérés
-            wav = tts.generate(chunk, language_id="fr", exaggeration=0.5, cfg_weight=0.5)
+            # Partie question : intonation neutre (expressivité réduite) ; sinon réglages validés
+            wav = tts.generate(chunk, language_id="fr", exaggeration=0.25 if question_mode else 0.5,
+                               cfg_weight=0.5)
             # Audio passé en mémoire (16 kHz mono float32) : évite le décodage via PyAV
             audio16 = ta.functional.resample(wav, sr, 16000).squeeze(0).numpy().astype("float32")
             segs, _ = whisper.transcribe(audio16, language="fr", word_timestamps=True)
             heard = [{"text": w.word.strip(), "start": w.start, "end": w.end}
                      for s in segs for w in (s.words or [])]
             wav, shift = _clean_piece(wav, sr, heard)
+            if question_mode:
+                wav = _double_voice(wav, sr, tmp)
             heard = [{**h, "start": max(0.0, h["start"] - shift), "end": max(0.0, h["end"] - shift)} for h in heard]
             dur = wav.shape[-1] / sr
             words += _align(_display_words(chunk), heard, t, t + dur)
