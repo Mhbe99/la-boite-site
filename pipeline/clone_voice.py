@@ -52,6 +52,23 @@ def _chunks(text: str) -> list[str]:
     return out
 
 
+# Prononciation : la voix lit la forme de droite, les sous-titres gardent le texte d'origine.
+# Ajoute ici les mots mal prononcés (mot exact, sensible aux majuscules).
+PRONONCIATION = {
+    "halls": "ôles",
+    "hall": "ôle",
+    "Halls": "Ôles",
+    "Hall": "Ôle",
+}
+
+
+def _for_voice(text: str, extra: dict | None = None) -> str:
+    table = {**PRONONCIATION, **(extra or {})}
+    for word, spoken in table.items():
+        text = re.sub(rf"(?<![\w’']){re.escape(word)}(?!\w)", spoken, text)
+    return text
+
+
 def _norm(word: str) -> str:
     w = unicodedata.normalize("NFD", word.lower().replace("’", "'"))
     w = "".join(c for c in w if unicodedata.category(c) != "Mn")
@@ -140,7 +157,7 @@ def _clean_piece(wav, sr: int, heard: list[dict]):
     return wav * env, start / sr
 
 
-def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[dict]]:
+def synthesize(segments: list[dict], out_mp3: Path, extra_pron: dict | None = None) -> tuple[list[dict], list[dict]]:
     import torch
     import torchaudio as ta
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
@@ -172,7 +189,7 @@ def synthesize(segments: list[dict], out_mp3: Path) -> tuple[list[dict], list[di
         for c_idx, chunk in enumerate(chunks):
             # Réglages validés à l écoute (fidélité au timbre) ; le rythme posé vient des silences insérés
             # Partie question : intonation neutre (expressivité réduite) ; sinon réglages validés
-            wav = tts.generate(chunk, language_id="fr", exaggeration=0.25 if question_mode else 0.5,
+            wav = tts.generate(_for_voice(chunk, extra_pron), language_id="fr", exaggeration=0.25 if question_mode else 0.5,
                                cfg_weight=0.5)
             # Audio passé en mémoire (16 kHz mono float32) : évite le décodage via PyAV
             audio16 = ta.functional.resample(wav, sr, 16000).squeeze(0).numpy().astype("float32")

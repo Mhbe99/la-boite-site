@@ -1,20 +1,45 @@
 {
   "titre": "Éternel Incompris — Épisode 1 : S'en sortir",
+  "statut": "validé par Mh le 19/12/2026",
   "segments": [
-    {"n": 1, "texte": "Certains ont plongé dans le grand bassin,\nnagé avec les requins,\npris de l’argent sale en espérant des lendemains propres.", "mots_cles_visuels": ["shark swimming deep blue water", "cash money counting hands dark"]},
-    {"n": 2, "texte": "D’autres ont pris un long chemin,\nplus proche des gros bouquins,\nen espérant vivre leurs rêves éveillés.", "mots_cles_visuels": ["student studying books night lamp", "empty library aisle"]},
-    {"n": 3, "texte": "Chacun ses choix.\nMais le même objectif :\ns’en sortir.", "mots_cles_visuels": ["crossroads road aerial", "young man walking away city"]},
-    {"n": 4, "texte": "Là d’où je viens,\non remet rien à demain.\nParce que demain,\nchez nous, c’est incertain.", "mots_cles_visuels": ["housing project buildings dusk", "window night apartment lights"]},
-    {"n": 5, "texte": "Entre les cris, les gyrophares,\nun jeune de cité peut à peine se permettre de rêver.", "mots_cles_visuels": ["police lights night street", "teenager looking at sky"]},
-    {"n": 6, "texte": "Grandir dans des bâtiments délabrés,\nà voir papa, maman se fatiguer.", "mots_cles_visuels": ["old apartment building facade", "tired worker hands"]},
-    {"n": 7, "texte": "On a tenté.\nAvec ce qu’on avait.\nLa vie nous a mis des coups,\nsans même qu’on échoue.", "mots_cles_visuels": ["boxing punching bag gym dark", "man sitting alone stairs"]},
-    {"n": 8, "texte": "C’est seuls contre tous\nqu’on a appris à marcher droit,\nmême quand le sol était glissant.", "mots_cles_visuels": ["walking feet wet street night", "man walking rain city"]},
-    {"n": 9, "texte": "On n’a pas choisi l’endroit.\nMais on a appris à survivre,\nun pied à l’extérieur,\nl’autre encore dedans.", "mots_cles_visuels": ["door half open light", "man standing doorway silhouette"]},
-    {"n": 10, "texte": "Je suis qu’un jeune de cité\nqui veut briller à sa manière.\nMais dis-moi…", "mots_cles_visuels": ["city lights night skyline", "young man looking at city"]},
-    {"n": 11, "texte": "Est-ce qu’en courant après ce qu’on n’a jamais eu,\non finit pas par perdre ce qu’on est vraiment ?", "mots_cles_visuels": ["man running night street", "mirror reflection man"]},
-    {"n": 12, "texte": "Et si, à force de vouloir fuir d’où on vient…\non finissait par ne plus savoir qui on est ?", "mots_cles_visuels": ["train window looking out", "blurred silhouette glass"]},
-    {"n": 13, "texte": "Et si on gagnait tout ce qu’on voulait…\nmais qu’on perdait tout ce qu’on valait ?", "mots_cles_visuels": ["luxury car night alone", "man alone empty room"]},
-    {"n": 14, "texte": "Est-ce qu’on voulait vraiment s’en sortir…\nou juste rentrer dans un monde\nqui n’a jamais voulu de nous ?", "mots_cles_visuels": ["closed door office building", "man facing city lights night"]}
+    {
+      "n": 1,
+      "texte": "Certains ont plongé dans le grand bassin,\nnagé avec les requins,\npris de l’argent sale en rêvant de lendemains propres.",
+      "mots_cles_visuels": [
+        "shark swimming deep blue water",
+        "cash money counting hands dark"
+      ]
+    },
+    {
+      "n": 2,
+      "texte": "D’autres ont pris le long chemin,\nle nez dans les gros bouquins,\npour vivre un jour leurs rêves éveillés.",
+      "mots_cles_visuels": [
+        "student studying books night lamp",
+        "empty library aisle"
+      ]
+    },
+    {
+      "n": 3,
+      "texte": "Deux routes, deux destins.\nUn seul refrain :\ns’en sortir.",
+      "mots_cles_visuels": [
+        "road splitting in two aerial"
+      ]
+    },
+    {
+      "n": 4,
+      "texte": "Mais dis-moi…",
+      "mots_cles_visuels": [
+        "man silhouette window rain night"
+      ]
+    },
+    {
+      "n": 5,
+      "texte": "Est-ce qu’on voulait vraiment s’en sortir…\nou juste rentrer dans un monde\nqui n’a jamais voulu de nous ?",
+      "mots_cles_visuels": [
+        "lonely man standing rooftop city night",
+        "closed glass door office building"
+      ]
+    }
   ],
-  "texte_final": "Être incompris… ce n’est pas être perdu."
+  "texte_final": "Et toi, t’en penses quoi ?"
 }

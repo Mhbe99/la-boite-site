@@ -107,8 +107,9 @@ def parse_json(path: Path) -> dict:
         if q and q != segments[-1]["text"]:
             end_text = q
     style = "karaoke" if str(data.get("style", "")).lower() == "karaoke" else "cinema"
+    pron = data.get("prononciation") if isinstance(data.get("prononciation"), dict) else None
     return {"title": data.get("titre") or path.stem, "voice": voice, "rate": rate, "segments": segments,
-            "end_text": end_text, "style": style}
+            "end_text": end_text, "style": style, "prononciation": pron}
 
 
 # ---------- Voix ----------
@@ -273,7 +274,7 @@ def main() -> None:
     t0 = time.time()
     if clone_voice.available():
         print("Voix : clonée (Chatterbox)", flush=True)
-        words, seg_times = clone_voice.synthesize(ep["segments"], PUBLIC / "voice.mp3")
+        words, seg_times = clone_voice.synthesize(ep["segments"], PUBLIC / "voice.mp3", ep.get("prononciation"))
         ep["voice"], ep["rate"] = "voix clonée", ""
     else:
         print("Voix : Edge TTS", flush=True)
