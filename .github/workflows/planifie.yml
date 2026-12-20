@@ -1,0 +1,38 @@
+name: Rendu planifié
+
+# Lance automatiquement le rendu des épisodes validés (dossier a-valider/).
+# 07:00 UTC = 08:00 heure de Paris (hiver). GitHub peut décaler un démarrage planifié de quelques minutes.
+on:
+  schedule:
+    - cron: '0 7 20 12 *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  lancer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Uniquement le 20/12/2026 (exécution unique)
+        id: date
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y-%m-%d)" != "2026-12-20" ]; then
+            echo "go=false" >> "$GITHUB_OUTPUT"; echo "Hors date prévue : rien à faire."
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lancer un rendu par épisode validé
+        if: steps.date.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in a-valider/ep01-sen-sortir.json a-valider/ep02-partir-ou-rester.json a-valider/ep03-avoir-ou-etre.json a-valider/ep04-le-manque.json; do
+            echo "Rendu demandé : $f"
+            gh workflow run render.yml --ref main -f episode="$f"
+            sleep 3
+          done
